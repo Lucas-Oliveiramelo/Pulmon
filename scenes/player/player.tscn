@@ -8,7 +8,7 @@ size = Vector2(14, 30)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vk5bf"]
 size = Vector2(24, 20)
 
-[node name="player" type="CharacterBody2D" unique_id=1846245789]
+[node name="player" type="CharacterBody2D" unique_id=1846245789 groups=["player"]]
 collision_mask = 6
 script = ExtResource("1_8afob")
 
@@ -22,9 +22,9 @@ color = Color(0.9019608, 0.8392157, 0.72156864, 1)
 position = Vector2(0, -15)
 shape = SubResource("RectangleShape2D_ohtjd")
 
-[node name="Camera2D" type="Camera2D" parent="." unique_id=1399232336]
-offset = Vector2(0.32, 0)
-zoom = Vector2(0.19, 0.19)
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1399232336 groups=["player"]]
+position = Vector2(0, -10)
+zoom = Vector2(0.65, 0.65)
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
 

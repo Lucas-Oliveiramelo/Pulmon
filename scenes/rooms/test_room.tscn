@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://dhtmw3nrf0q2e" path="res://scenes/player/player.tscn" id="1_mjm5x"]
 [ext_resource type="Script" uid="uid://wvtgdwae5qfl" path="res://scripts/enemy_dummy.gd" id="2_fn815"]
+[ext_resource type="PackedScene" uid="uid://bjw25fqfv7ro7" path="res://scenes/ui/hud.tscn" id="3_6vnwl"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
 size = Vector2(480, 20)
@@ -60,3 +61,25 @@ offset_left = -8.0
 offset_top = -32.0
 offset_right = 8.0
 color = Color(0.99182266, 0.08504171, 0.13336024, 1)
+
+[node name="HUD" parent="." unique_id=1353253473 groups=["player"] instance=ExtResource("3_6vnwl")]
+max_hp = null
+max_breath = null
+max_special = null
+breath_regen_rate = null
+breath_regen_delay = null
+exhaustion_duration = null
+exhaustion_speed_multiplier = null
+dash_speed = null
+light_damage_1 = null
+light_damage_2 = null
+light_damage_3 = null
+heavy_damage = null
+special_gain_on_hit = null
+move_speed = null
+acceleration = null
+friction = null
+jump_velocity = null
+jump_release_multiplier = null
+gravity_up = null
+gravity_down = null

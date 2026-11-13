@@ -47,6 +47,7 @@ const DASH_COOLDOWN: float = 0.30
 var dash_timer: float = 0.0
 var dash_cooldown_timer: float = 0.0
 var is_invincible: bool = false
+var hurt_timer: float = 0.0
 
 # --- SISTEMA DE COMBATE (Seções 3.2 e 4.4) ---
 @export_group("Combate - Bisturi Inicial")
@@ -54,18 +55,18 @@ var is_invincible: bool = false
 @export var light_damage_2: float = 12.0
 @export var light_damage_3: float = 18.0
 @export var heavy_damage: float = 28.0
-@export var special_gain_on_hit: float = 8.0 # Acelera Especial ao acertar golpes
+@export var special_gain_on_hit: float = 8.0
 
-const ATTACK_BUFFER_TIME: float = 0.10 # Buffer de 0,1 s (Seção 3.2)
-const COMBO_RESET_TIME: float = 0.35 # Tempo máximo para encadear o próximo golpe
+const ATTACK_BUFFER_TIME: float = 0.10
+const COMBO_RESET_TIME: float = 0.35
 
-var combo_step: int = 0 # 1, 2 ou 3 (ou 4 para ataque pesado)
+var combo_step: int = 0
 var attack_timer: float = 0.0
 var combo_window_timer: float = 0.0
 var attack_buffer_timer: float = 0.0
 var buffered_heavy: bool = false
 var current_attack_damage: float = 10.0
-var hit_targets: Array[Node] = [] # Evita acertar o mesmo inimigo 2x no mesmo golpe
+var hit_targets: Array[Node] = []
 
 # --- MOVIMENTAÇÃO E PULO ---
 @export_group("Movimentação e Física")
@@ -84,22 +85,35 @@ var coyote_timer: float = 0.0
 var jump_buffer_timer: float = 0.0
 var facing_direction: int = 1
 
-@onready var visual_rect: ColorRect = $ColorRect
-@onready var weapon_pivot: Node2D = $WeaponPivot
-@onready var hitbox: Area2D = $WeaponPivot/Hitbox
-@onready var slash_visual: ColorRect = $WeaponPivot/Hitbox/SlashVisual
+# Referências seguras (não travam o script se algum nó faltar)
+var visual_rect: ColorRect
+var weapon_pivot: Node2D
+var hitbox: Area2D
+var slash_visual: ColorRect
 
 
 func _ready() -> void:
+	add_to_group("player")
+	hp = max_hp
+	breath = max_breath
 	special = 0.0
+	
+	# Busca segura dos nós filhos
+	visual_rect = get_node_or_null("ColorRect")
+	weapon_pivot = get_node_or_null("WeaponPivot")
+	if weapon_pivot:
+		hitbox = weapon_pivot.get_node_or_null("Hitbox")
+		if hitbox:
+			slash_visual = hitbox.get_node_or_null("SlashVisual")
+			hitbox.body_entered.connect(_on_hitbox_target_entered)
+			hitbox.area_entered.connect(_on_hitbox_target_entered)
+	
 	set_collision_layer_value(1, true)
 	set_collision_mask_value(1, false)
 	set_collision_mask_value(2, true)
 	set_collision_mask_value(3, true)
 	
 	_set_hitbox_active(false)
-	hitbox.body_entered.connect(_on_hitbox_target_entered)
-	hitbox.area_entered.connect(_on_hitbox_target_entered)
 
 
 func _physics_process(delta: float) -> void:
@@ -108,19 +122,25 @@ func _physics_process(delta: float) -> void:
 	
 	match current_state:
 		State.DASH:
-			# Ataques NÃO cancelam o Dash (Seção 3.2)
 			_process_dash_state(delta)
 		State.ATTACK:
 			_set_dash_iframes(false)
 			_apply_gravity(delta)
-			# O Dash PODE cancelar a animação de ataque imediatamente (Seção 3.2)
 			if _check_dash_input():
 				_end_attack_cleanup()
 			else:
 				_process_attack_state(delta)
-		State.HURT, State.DEAD:
+		State.HURT:
 			_set_dash_iframes(false)
 			_apply_gravity(delta)
+			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
+			hurt_timer -= delta
+			if hurt_timer <= 0.0:
+				_update_locomotion_state()
+		State.DEAD:
+			_set_dash_iframes(false)
+			_apply_gravity(delta)
+			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 		_:
 			_set_dash_iframes(false)
 			_apply_gravity(delta)
@@ -146,7 +166,6 @@ func _update_timers(delta: float) -> void:
 	else:
 		jump_buffer_timer = max(jump_buffer_timer - delta, 0.0)
 	
-	# Buffer de Ataque de 0,1 s (Seção 3.2)
 	if Input.is_action_just_pressed("attack_light"):
 		attack_buffer_timer = ATTACK_BUFFER_TIME
 		buffered_heavy = false
@@ -213,7 +232,6 @@ func _check_attack_input() -> bool:
 		return false
 	
 	if buffered_heavy:
-		# Ataque pesado gasta 15 de Fôlego (Seção 4.2)
 		if not is_exhausted and breath >= COST_HEAVY_ATTACK:
 			attack_buffer_timer = 0.0
 			_start_heavy_attack()
@@ -230,7 +248,6 @@ func _start_light_combo_attack() -> void:
 	current_state = State.ATTACK
 	hit_targets.clear()
 	
-	# Avança o combo (1 -> 2 -> 3 -> 1)
 	combo_step = (combo_step % 3) + 1
 	combo_window_timer = COMBO_RESET_TIME
 	
@@ -238,17 +255,16 @@ func _start_light_combo_attack() -> void:
 		1:
 			current_attack_damage = light_damage_1
 			attack_timer = 0.16
-			slash_visual.color = Color("#fff3b0") # Amarelo claro (Golpe 1)
+			if slash_visual: slash_visual.color = Color("#fff3b0")
 		2:
 			current_attack_damage = light_damage_2
 			attack_timer = 0.16
-			slash_visual.color = Color("#ffd166") # Laranja claro (Golpe 2)
+			if slash_visual: slash_visual.color = Color("#ffd166")
 		3:
 			current_attack_damage = light_damage_3
-			attack_timer = 0.24 # 3º golpe mais forte
-			slash_visual.color = Color("#ef476f") # Vermelho forte (Finalizador do combo)
+			attack_timer = 0.24
+			if slash_visual: slash_visual.color = Color("#ef476f")
 	
-	# Pequeno impulso frontal para dar peso ao golpe (estilo Dead Cells)
 	if is_on_floor():
 		velocity.x = facing_direction * (70.0 if combo_step < 3 else 110.0)
 	
@@ -263,7 +279,8 @@ func _start_heavy_attack() -> void:
 	
 	current_attack_damage = heavy_damage
 	attack_timer = 0.32
-	slash_visual.color = Color("#ff9f1c") # Laranja intenso para Ataque Pesado
+	if slash_visual:
+		slash_visual.color = Color("#ff9f1c")
 	
 	if is_on_floor():
 		velocity.x = facing_direction * 130.0
@@ -275,13 +292,11 @@ func _process_attack_state(delta: float) -> void:
 	attack_timer -= delta
 	velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 	
-	# Desliga a hitbox nos instantes finais do golpe (recovery frames)
 	if attack_timer <= 0.05:
 		_set_hitbox_active(false)
 	
 	if attack_timer <= 0.0:
 		_end_attack_cleanup()
-		# Se o jogador já apertou ataque no buffer (0,1s), encadeia o próximo golpe imediatamente
 		if not _check_attack_input():
 			_update_locomotion_state()
 
@@ -292,25 +307,26 @@ func _end_attack_cleanup() -> void:
 
 
 func _set_hitbox_active(active: bool) -> void:
-	weapon_pivot.scale.x = float(facing_direction)
-	hitbox.monitoring = active
-	slash_visual.visible = active
+	if weapon_pivot:
+		weapon_pivot.scale.x = float(facing_direction)
+	if hitbox:
+		hitbox.monitoring = active
+	if slash_visual:
+		slash_visual.visible = active
 
 
 func _on_hitbox_target_entered(target: Node) -> void:
 	if target == self or target in hit_targets:
 		return
 	
-	# Verifica se o alvo (ou o pai da Hurtbox) tem a função take_damage
 	var receiver: Node = target
-	if not receiver.has_method("take_damage") and target.get_parent().has_method("take_damage"):
+	if not receiver.has_method("take_damage") and target.get_parent() and target.get_parent().has_method("take_damage"):
 		receiver = target.get_parent()
 	
 	if receiver.has_method("take_damage"):
 		hit_targets.append(receiver)
 		receiver.take_damage(current_attack_damage, facing_direction)
 		
-		# Ganha barra de Especial ao acertar golpes (Seção 4.1)
 		special = min(special + special_gain_on_hit, max_special)
 		special_changed.emit(special, max_special)
 
@@ -392,7 +408,8 @@ func _handle_horizontal_movement(delta: float) -> void:
 	if input_axis != 0:
 		velocity.x = move_toward(velocity.x, input_axis * current_max_speed, acceleration * delta)
 		facing_direction = sign(input_axis)
-		weapon_pivot.scale.x = float(facing_direction)
+		if weapon_pivot:
+			weapon_pivot.scale.x = float(facing_direction)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 
@@ -416,3 +433,38 @@ func _update_debug_visuals() -> void:
 		visual_rect.color = Color("#7a5c58")
 	else:
 		visual_rect.color = Color("#e6d6b8")
+
+
+# --- RECEBER DANO E EFEITOS DE DOENÇAS (Seções 4.1 e 4.2) ---
+func take_damage(amount: float, attacker_dir: int = 0) -> void:
+	if is_invincible or current_state == State.DEAD or current_state == State.HURT:
+		return
+	
+	hp = max(hp - amount, 0.0)
+	hp_changed.emit(hp, max_hp)
+	
+	if current_state == State.ATTACK:
+		_end_attack_cleanup()
+	
+	if hp <= 0.0:
+		current_state = State.DEAD
+		print("Médico morreu! Reiniciando internação...")
+		await get_tree().create_timer(1.0).timeout
+		if is_inside_tree():
+			get_tree().reload_current_scene()
+	else:
+		current_state = State.HURT
+		hurt_timer = 0.20
+		velocity.y = -140.0
+		if attacker_dir != 0:
+			velocity.x = attacker_dir * 160.0
+
+
+func apply_dyspnea(duration: float = 10.0) -> void:
+	dyspnea_timer = duration
+	breath = min(breath, get_effective_max_breath())
+	breath_changed.emit(breath, get_effective_max_breath(), is_exhausted)
+
+
+func apply_suffocation(duration: float = 5.0) -> void:
+	suffocation_timer = duration

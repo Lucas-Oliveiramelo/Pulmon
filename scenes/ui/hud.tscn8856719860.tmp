@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://bjw25fqfv7ro7"]
+
+[ext_resource type="Script" uid="uid://ds0moqxyj8blw" path="res://scripts/hud.gd" id="1_0mwgc"]
+
+[node name="HUD" type="CanvasLayer" unique_id=1353253473]
+script = ExtResource("1_0mwgc")
+
+[node name="BarsContainer" type="VBoxContainer" parent="." unique_id=386865122]
+offset_top = 10.0
+offset_right = 110.0
+offset_bottom = 48.0
+
+[node name="HPBar" type="ProgressBar" parent="BarsContainer" unique_id=1539924667]
+custom_minimum_size = Vector2(110, 10)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="BreathBar" type="ProgressBar" parent="BarsContainer" unique_id=1859464369]
+custom_minimum_size = Vector2(110, 10)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="SpecialBar" type="ProgressBar" parent="BarsContainer" unique_id=1525989997]
+custom_minimum_size = Vector2(110, 10)
+layout_mode = 2
+value = 100.0
+show_percentage = false
