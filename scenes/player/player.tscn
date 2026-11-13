@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://dhtmw3nrf0q2e"]
+
+[ext_resource type="Script" uid="uid://deefaa1sbmcwx" path="res://scripts/player.gd" id="1_8afob"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
+size = Vector2(14, 30)
+
+[node name="player" type="CharacterBody2D" unique_id=1846245789]
+collision_mask = 6
+script = ExtResource("1_8afob")
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=697764355]
+offset_left = -8.0
+offset_top = -32.0
+offset_right = 8.0
+color = Color(0.9019608, 0.8392157, 0.72156864, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=953893567]
+position = Vector2(0, -15)
+shape = SubResource("RectangleShape2D_ohtjd")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1399232336]
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0
