@@ -5,6 +5,9 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
 size = Vector2(14, 30)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vk5bf"]
+size = Vector2(24, 20)
+
 [node name="player" type="CharacterBody2D" unique_id=1846245789]
 collision_mask = 6
 script = ExtResource("1_8afob")
@@ -24,3 +27,23 @@ offset = Vector2(0.32, 0)
 zoom = Vector2(0.19, 0.19)
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
+
+[node name="WeaponPivot" type="Node2D" parent="." unique_id=876388657]
+position = Vector2(0, -16)
+
+[node name="Hitbox" type="Area2D" parent="WeaponPivot" unique_id=1745280100]
+collision_layer = 8
+collision_mask = 4
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WeaponPivot/Hitbox" unique_id=266433043]
+position = Vector2(20, 0)
+shape = SubResource("RectangleShape2D_vk5bf")
+
+[node name="SlashVisual" type="ColorRect" parent="WeaponPivot/Hitbox" unique_id=963143121]
+visible = false
+offset_left = 8.0
+offset_top = -10.0
+offset_right = 32.0
+offset_bottom = 10.0
+color = Color(1, 0.9529412, 0.6901961, 1)
