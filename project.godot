@@ -15,6 +15,10 @@ run/main_scene="uid://dcs2xhglmc3yo"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[autoload]
+
+RunManager="*uid://scnl4mg555i"
+
 [display]
 
 window/size/viewport_width=480
@@ -23,6 +27,11 @@ window/size/window_width_override=1920
 window/size/window_height_override=1080
 window/stretch/mode="viewport"
 window/stretch/scale_mode="integer"
+
+[gui]
+
+theme/default_font_antialiasing=0
+theme/default_font_subpixel_positioning=0
 
 [input]
 

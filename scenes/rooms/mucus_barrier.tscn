@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://cxj72osyobwau"]
+
+[ext_resource type="Script" uid="uid://dmbpbq7c6olhs" path="res://scripts/mucus_barrier.gd" id="1_i5tta"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
+size = Vector2(16, 64)
+
+[node name="MucusBarrier" type="StaticBody2D" unique_id=767421798]
+collision_layer = 6
+collision_mask = 0
+script = ExtResource("1_i5tta")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=485832364]
+position = Vector2(0, -32)
+shape = SubResource("RectangleShape2D_ohtjd")
+
+[node name="Visual" type="ColorRect" parent="." unique_id=1737674249]
+offset_left = -8.0
+offset_top = -64.0
+offset_right = 8.0
+color = Color(0.34509805, 0.5058824, 0.34117648, 1)

@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" uid="uid://bjw25fqfv7ro7" path="res://scenes/ui/hud.tscn" id="3_6vnwl"]
 [ext_resource type="PackedScene" uid="uid://bpofqtkrbkg03" path="res://scenes/enemies/febrao.tscn" id="3_i7p6j"]
 [ext_resource type="PackedScene" uid="uid://dmbka08cffaph" path="res://scenes/enemies/tossinho.tscn" id="4_betf1"]
+[ext_resource type="PackedScene" uid="uid://cxj72osyobwau" path="res://scenes/rooms/mucus_barrier.tscn" id="5_nnide"]
+[ext_resource type="PackedScene" uid="uid://bd3hejq7wqquq" path="res://scenes/rooms/pickup_item.tscn" id="6_vf0v6"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
 size = Vector2(480, 20)
@@ -31,14 +33,14 @@ collision_layer = 2
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="plataform" unique_id=1248099365]
-position = Vector2(873.3333, 853.3333)
+position = Vector2(633.33325, 596.6666)
 shape = SubResource("RectangleShape2D_ohtjd")
 
 [node name="ColorRect" type="ColorRect" parent="plataform" unique_id=1182253759]
-offset_left = 633.3333
-offset_top = 843.3333
-offset_right = 1113.3333
-offset_bottom = 863.3333
+offset_left = 393.3333
+offset_top = 580.0
+offset_right = 873.33325
+offset_bottom = 600.0
 color = Color(0.4351923, 0.43519226, 0.43519226, 1)
 
 [node name="player" parent="." unique_id=1846245789 instance=ExtResource("1_mjm5x")]
@@ -51,3 +53,12 @@ position = Vector2(90, 220)
 
 [node name="Tossinho" parent="." unique_id=8598463 instance=ExtResource("4_betf1")]
 position = Vector2(360, 245)
+
+[node name="MucusBarrier" parent="." unique_id=767421798 instance=ExtResource("5_nnide")]
+position = Vector2(420, 250)
+
+[node name="PickupItem" parent="." unique_id=2131094127 instance=ExtResource("6_vf0v6")]
+position = Vector2(55, 245)
+
+[node name="PickupItem" parent="PickupItem" unique_id=1601340014 instance=ExtResource("6_vf0v6")]
+item_type = "key_amoxicilina"

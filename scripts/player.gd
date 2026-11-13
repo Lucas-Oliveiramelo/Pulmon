@@ -15,8 +15,8 @@ var current_state: State = State.IDLE
 @export var max_breath: float = 100.0
 @export var max_special: float = 100.0
 
-var hp: float = max_hp
-var breath: float = max_breath
+var hp: float = 100.0
+var breath: float = 100.0
 var special: float = 0.0
 
 # --- REGRAS DE FÔLEGO E EXAUSTÃO (Seção 4.2) ---
@@ -28,12 +28,10 @@ var special: float = 0.0
 
 const COST_DASH: float = 20.0
 const COST_HEAVY_ATTACK: float = 15.0
-const COST_SPRINT_PER_SEC: float = 5.0
 
 var breath_delay_timer: float = 0.0
 var exhaustion_timer: float = 0.0
 var is_exhausted: bool = false
-
 var dyspnea_timer: float = 0.0
 var suffocation_timer: float = 0.0
 
@@ -85,7 +83,6 @@ var coyote_timer: float = 0.0
 var jump_buffer_timer: float = 0.0
 var facing_direction: int = 1
 
-# Referências seguras (não travam o script se algum nó faltar)
 var visual_rect: ColorRect
 var weapon_pivot: Node2D
 var hitbox: Area2D
@@ -98,7 +95,11 @@ func _ready() -> void:
 	breath = max_breath
 	special = 0.0
 	
-	# Busca segura dos nós filhos
+	# Sincroniza atributos com os Tomos do RunManager
+	refresh_stats_from_run_manager(false)
+	hp = max_hp
+	breath = max_breath
+	
 	visual_rect = get_node_or_null("ColorRect")
 	weapon_pivot = get_node_or_null("WeaponPivot")
 	if weapon_pivot:
@@ -190,7 +191,8 @@ func _update_timers(delta: float) -> void:
 
 func _update_resources(delta: float) -> void:
 	if special < max_special:
-		special = min(special + 1.0 * delta, max_special)
+		var regen_speed: float = 1.0 + RunManager.bonus_special_regen
+		special = min(special + regen_speed * delta, max_special)
 		special_changed.emit(special, max_special)
 	
 	if is_exhausted:
@@ -255,15 +257,18 @@ func _start_light_combo_attack() -> void:
 		1:
 			current_attack_damage = light_damage_1
 			attack_timer = 0.16
-			if slash_visual: slash_visual.color = Color("#fff3b0")
+			if slash_visual:
+				slash_visual.color = Color("#fff3b0")
 		2:
 			current_attack_damage = light_damage_2
 			attack_timer = 0.16
-			if slash_visual: slash_visual.color = Color("#ffd166")
+			if slash_visual:
+				slash_visual.color = Color("#ffd166")
 		3:
 			current_attack_damage = light_damage_3
 			attack_timer = 0.24
-			if slash_visual: slash_visual.color = Color("#ef476f")
+			if slash_visual:
+				slash_visual.color = Color("#ef476f")
 	
 	if is_on_floor():
 		velocity.x = facing_direction * (70.0 if combo_step < 3 else 110.0)
@@ -323,9 +328,19 @@ func _on_hitbox_target_entered(target: Node) -> void:
 	if not receiver.has_method("take_damage") and target.get_parent() and target.get_parent().has_method("take_damage"):
 		receiver = target.get_parent()
 	
+	# Se for uma Barreira de Muco e o Médico tiver Amoxicilina, dissolve na hora (Seção 4.5)
+	if receiver.has_method("dissolve_mucus") and RunManager.has_key_item("amoxicilina"):
+		hit_targets.append(receiver)
+		receiver.dissolve_mucus()
+		return
+	
 	if receiver.has_method("take_damage"):
 		hit_targets.append(receiver)
-		receiver.take_damage(current_attack_damage, facing_direction)
+		var final_dmg: float = current_attack_damage
+		# Amoxicilina concede +25% de dano extra contra bactérias/inimigos comuns (Seção 4.5)
+		if RunManager.has_key_item("amoxicilina"):
+			final_dmg *= 1.25
+		receiver.take_damage(final_dmg, facing_direction)
 		
 		special = min(special + special_gain_on_hit, max_special)
 		special_changed.emit(special, max_special)
@@ -435,7 +450,7 @@ func _update_debug_visuals() -> void:
 		visual_rect.color = Color("#e6d6b8")
 
 
-# --- RECEBER DANO E EFEITOS DE DOENÇAS (Seções 4.1 e 4.2) ---
+# --- RECEBER DANO, MORTE E SINCRONIZAÇÃO COM RUNMANAGER ---
 func take_damage(amount: float, attacker_dir: int = 0) -> void:
 	if is_invincible or current_state == State.DEAD or current_state == State.HURT:
 		return
@@ -451,6 +466,7 @@ func take_damage(amount: float, attacker_dir: int = 0) -> void:
 		print("Médico morreu! Reiniciando internação...")
 		await get_tree().create_timer(1.0).timeout
 		if is_inside_tree():
+			RunManager.start_new_run()
 			get_tree().reload_current_scene()
 	else:
 		current_state = State.HURT
@@ -468,3 +484,17 @@ func apply_dyspnea(duration: float = 10.0) -> void:
 
 func apply_suffocation(duration: float = 5.0) -> void:
 	suffocation_timer = duration
+
+
+func refresh_stats_from_run_manager(heal_bonus: bool = false) -> void:
+	max_hp = 100.0 + RunManager.bonus_max_hp
+	max_breath = 100.0 + RunManager.bonus_max_breath
+	max_special = 100.0 + RunManager.bonus_max_special
+	
+	if heal_bonus:
+		hp = min(hp + 10.0, max_hp)
+		breath = min(breath + 10.0, get_effective_max_breath())
+	
+	hp_changed.emit(hp, max_hp)
+	breath_changed.emit(breath, get_effective_max_breath(), is_exhausted)
+	special_changed.emit(special, max_special)
