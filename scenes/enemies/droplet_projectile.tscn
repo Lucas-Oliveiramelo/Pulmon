@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://dse145f1whahn"]
+
+[ext_resource type="Script" uid="uid://ctk6n2n48461m" path="res://scripts/droplet_projectile.gd" id="1_auhk3"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_ohtjd"]
+radius = 4.0
+
+[node name="DropletProjectile" type="Area2D" unique_id=55578465]
+collision_layer = 4
+collision_mask = 3
+script = ExtResource("1_auhk3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=934610787]
+shape = SubResource("CircleShape2D_ohtjd")
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=1596943541]
+offset_left = -3.0
+offset_top = -3.0
+offset_right = 3.0
+offset_bottom = 3.0
+color = Color(0.6392157, 0.7882353, 0.65882355, 1)

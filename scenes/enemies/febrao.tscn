@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://bpofqtkrbkg03"]
+
+[ext_resource type="Script" uid="uid://cwhm8tx08mdr5" path="res://scripts/febrao.gd" id="1_dygvg"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
+size = Vector2(18, 26)
+
+[node name="Febrao" type="CharacterBody2D" unique_id=1565805516]
+collision_layer = 4
+collision_mask = 2
+script = ExtResource("1_dygvg")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1108631216]
+position = Vector2(0, -13)
+shape = SubResource("RectangleShape2D_ohtjd")
+
+[node name="Visual" type="ColorRect" parent="." unique_id=2103480325]
+offset_left = -9.0
+offset_top = -26.0
+offset_right = 9.0
+color = Color(0.8509804, 0.41960785, 0.2627451, 1)
+
+[node name="HeatWaveVisual" type="ColorRect" parent="." unique_id=667253396]
+offset_left = -38.0
+offset_top = -51.0
+offset_right = 38.0
+offset_bottom = 25.0
+color = Color(1, 0.16470589, 0.16470589, 0.4)

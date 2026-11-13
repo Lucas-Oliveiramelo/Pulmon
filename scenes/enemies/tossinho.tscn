@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://dmbka08cffaph"]
+
+[ext_resource type="Script" uid="uid://cqwvxtg1f3r5q" path="res://scripts/tossinho.gd" id="1_lmfvv"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
+size = Vector2(16, 22)
+
+[node name="Tossinho" type="CharacterBody2D" unique_id=8598463]
+collision_layer = 4
+collision_mask = 2
+script = ExtResource("1_lmfvv")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=227544309]
+position = Vector2(0, -11)
+shape = SubResource("RectangleShape2D_ohtjd")
+
+[node name="MouthMarker" type="Marker2D" parent="." unique_id=2144906007]
+position = Vector2(10, -14)
+
+[node name="Visual" type="ColorRect" parent="." unique_id=2064823641]
+offset_left = -8.0
+offset_top = -22.0
+offset_right = 8.0
+color = Color(0.56078434, 0.7254902, 0.5882353, 1)

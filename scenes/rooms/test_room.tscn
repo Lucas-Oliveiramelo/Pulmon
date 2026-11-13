@@ -1,14 +1,12 @@
 [gd_scene format=3 uid="uid://dcs2xhglmc3yo"]
 
 [ext_resource type="PackedScene" uid="uid://dhtmw3nrf0q2e" path="res://scenes/player/player.tscn" id="1_mjm5x"]
-[ext_resource type="Script" uid="uid://wvtgdwae5qfl" path="res://scripts/enemy_dummy.gd" id="2_fn815"]
 [ext_resource type="PackedScene" uid="uid://bjw25fqfv7ro7" path="res://scenes/ui/hud.tscn" id="3_6vnwl"]
+[ext_resource type="PackedScene" uid="uid://bpofqtkrbkg03" path="res://scenes/enemies/febrao.tscn" id="3_i7p6j"]
+[ext_resource type="PackedScene" uid="uid://dmbka08cffaph" path="res://scenes/enemies/tossinho.tscn" id="4_betf1"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
 size = Vector2(480, 20)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_vk5bf"]
-size = Vector2(16, 32)
 
 [node name="Test Room" type="Node2D" unique_id=1821196778]
 
@@ -46,40 +44,10 @@ color = Color(0.4351923, 0.43519226, 0.43519226, 1)
 [node name="player" parent="." unique_id=1846245789 instance=ExtResource("1_mjm5x")]
 position = Vector2(200, 250)
 
-[node name="EnemyDummy" type="StaticBody2D" parent="." unique_id=757948916]
-position = Vector2(310, 250)
-collision_layer = 4
-collision_mask = 0
-script = ExtResource("2_fn815")
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="EnemyDummy" unique_id=1601917951]
-position = Vector2(0, -16)
-shape = SubResource("RectangleShape2D_vk5bf")
-
-[node name="ColorRect" type="ColorRect" parent="EnemyDummy" unique_id=1184233861]
-offset_left = -8.0
-offset_top = -32.0
-offset_right = 8.0
-color = Color(0.99182266, 0.08504171, 0.13336024, 1)
-
 [node name="HUD" parent="." unique_id=1353253473 groups=["player"] instance=ExtResource("3_6vnwl")]
-max_hp = null
-max_breath = null
-max_special = null
-breath_regen_rate = null
-breath_regen_delay = null
-exhaustion_duration = null
-exhaustion_speed_multiplier = null
-dash_speed = null
-light_damage_1 = null
-light_damage_2 = null
-light_damage_3 = null
-heavy_damage = null
-special_gain_on_hit = null
-move_speed = null
-acceleration = null
-friction = null
-jump_velocity = null
-jump_release_multiplier = null
-gravity_up = null
-gravity_down = null
+
+[node name="Febrao" parent="." unique_id=1565805516 instance=ExtResource("3_i7p6j")]
+position = Vector2(90, 220)
+
+[node name="Tossinho" parent="." unique_id=8598463 instance=ExtResource("4_betf1")]
+position = Vector2(360, 245)
