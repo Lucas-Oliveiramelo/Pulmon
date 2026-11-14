@@ -1,5 +1,7 @@
 extends Node2D
 
+const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
+const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
 const DOOR_SCENE := preload("res://scenes/rooms/room_door.tscn")
 const PICKUP_SCENE := preload("res://scenes/rooms/pickup_item.tscn")
 const BARRIER_SCENE := preload("res://scenes/rooms/mucus_barrier.tscn")
@@ -12,8 +14,7 @@ const ENEMY_SCENES := [
 	preload("res://scenes/enemies/dispneu.tscn")
 ]
 
-@onready var player: CharacterBody2D = $Player
-
+var player: CharacterBody2D = null
 var spawned_doors: Array[Node] = []
 var room_data: Dictionary = {}
 var room_banner: Label
@@ -23,8 +24,12 @@ func _ready() -> void:
 	if RunManager.dungeon_rooms.is_empty():
 		RunManager.start_new_run()
 	
+	if not RunManager.dungeon_rooms.has(RunManager.current_room_id):
+		RunManager.current_room_id = 0
+	
 	room_data = RunManager.dungeon_rooms[RunManager.current_room_id]
 	
+	_ensure_player_and_hud()
 	_build_room_geometry()
 	_spawn_doors()
 	_position_player_at_entry()
@@ -33,8 +38,31 @@ func _ready() -> void:
 	_create_room_header_ui()
 
 
+func _ensure_player_and_hud() -> void:
+	var existing_players := get_tree().get_nodes_in_group("player")
+	
+	if existing_players.size() > 0:
+		player = existing_players[0]
+		for i in range(1, existing_players.size()):
+			existing_players[i].queue_free()
+	else:
+		player = PLAYER_SCENE.instantiate()
+		player.name = "Player"
+		add_child(player)
+	
+	var hud := get_node_or_null("HUD")
+	if not hud:
+		for child in get_children():
+			if child is CanvasLayer:
+				hud = child
+				break
+	if not hud:
+		hud = HUD_SCENE.instantiate()
+		hud.name = "HUD"
+		add_child(hud)
+
+
 func _process(_delta: float) -> void:
-	# Verifica se todos os inimigos da sala foram derrotados para destrancar as portas
 	if not room_data.get("cleared", false):
 		var remaining_enemies: int = get_tree().get_nodes_in_group("enemies").size()
 		if remaining_enemies == 0:
@@ -46,21 +74,17 @@ func _process(_delta: float) -> void:
 
 
 func _build_room_geometry() -> void:
-	# Fundo sépia escuro das Vias Aéreas Superiores
 	var bg := ColorRect.new()
 	bg.color = Color("#26201d")
 	bg.size = Vector2(480, 270)
 	bg.z_index = -10
 	add_child(bg)
 	
-	# Chão principal (Camada 2)
 	_create_platform(Vector2(240, 260), Vector2(480, 20), Color("#4a3f37"))
-	# Teto e paredes laterais
 	_create_platform(Vector2(240, 6), Vector2(480, 12), Color("#382f29"))
 	_create_platform(Vector2(4, 135), Vector2(8, 270), Color("#382f29"))
 	_create_platform(Vector2(476, 135), Vector2(8, 270), Color("#382f29"))
 	
-	# Plataformas internas variáveis conforme o layout da sala
 	var variant: int = room_data.get("layout_variant", 0)
 	if variant == 0:
 		_create_platform(Vector2(150, 195), Vector2(90, 10), Color("#5c4e43"))
@@ -97,49 +121,53 @@ func _create_platform(center_pos: Vector2, sz: Vector2, col: Color) -> void:
 	add_child(body)
 
 
+func _instantiate_door(pos: Vector2, target_id: int, arrival: String, label_txt: String) -> void:
+	var door: Area2D = DOOR_SCENE.instantiate()
+	if door.get_script() == null:
+		door.set_script(load("res://scripts/room_door.gd"))
+	door.position = pos
+	add_child(door)
+	door.setup_door(target_id, arrival, label_txt)
+	door.set_locked(false)
+	spawned_doors.append(door)
+
+
 func _spawn_doors() -> void:
 	var doors_dict: Dictionary = room_data.get("doors", {})
 	
 	if doors_dict.has("left"):
-		var d_left := DOOR_SCENE.instantiate()
-		d_left.position = Vector2(20, 250)
-		d_left.target_room_id = doors_dict["left"]
-		d_left.arrival_side = "right"
-		d_left.door_label_text = "< S" + str(doors_dict["left"])
-		add_child(d_left)
-		spawned_doors.append(d_left)
+		var target_left: int = doors_dict["left"]
+		# Se esta sala é o início do ramo lateral, ao voltar pela esquerda o player aparece no centro da sala principal
+		var return_side: String = "right"
+		if RunManager.dungeon_rooms.has(target_left):
+			var target_doors: Dictionary = RunManager.dungeon_rooms[target_left].get("doors", {})
+			if target_doors.get("branch", -1) == RunManager.current_room_id:
+				return_side = "branch"
+		_instantiate_door(Vector2(20, 250), target_left, return_side, "< S" + str(target_left))
 	
 	if doors_dict.has("right"):
-		var d_right := DOOR_SCENE.instantiate()
-		d_right.position = Vector2(460, 250)
-		d_right.target_room_id = doors_dict["right"]
-		d_right.arrival_side = "left"
-		d_right.door_label_text = "S" + str(doors_dict["right"]) + " >"
-		add_child(d_right)
-		spawned_doors.append(d_right)
+		var target_right: int = doors_dict["right"]
+		_instantiate_door(Vector2(460, 250), target_right, "left", "S" + str(target_right) + " >")
 	
 	if doors_dict.has("branch"):
-		# Porta de ramificação na plataforma superior central
+		var target_branch: int = doors_dict["branch"]
 		_create_platform(Vector2(240, 140), Vector2(110, 10), Color("#5c4e43"))
-		var d_branch := DOOR_SCENE.instantiate()
-		d_branch.position = Vector2(240, 135)
-		d_branch.target_room_id = doors_dict["branch"]
-		d_branch.arrival_side = "left"
-		d_branch.door_label_text = "^ RAMO S" + str(doors_dict["branch"])
-		add_child(d_branch)
-		spawned_doors.append(d_branch)
+		_instantiate_door(Vector2(240, 135), target_branch, "left", "^ RAMO S" + str(target_branch))
 
 
 func _position_player_at_entry() -> void:
 	if not player:
 		return
+	player.velocity = Vector2.ZERO
 	match RunManager.spawn_entry_side:
 		"left":
-			player.global_position = Vector2(52, 240)
+			player.global_position = Vector2(72, 240)
 		"right":
-			player.global_position = Vector2(428, 240)
+			player.global_position = Vector2(408, 240)
+		"branch":
+			player.global_position = Vector2(240, 125)
 		_:
-			player.global_position = Vector2(100, 240)
+			player.global_position = Vector2(120, 240)
 
 
 func _restore_player_state() -> void:
@@ -164,8 +192,12 @@ func _populate_room_contents() -> void:
 				_spawn_random_enemies(randi_range(2, 3))
 				for d in spawned_doors:
 					d.set_locked(true)
+			else:
+				for d in spawned_doors:
+					d.set_locked(false)
 		
 		"TOME":
+			room_data["cleared"] = true
 			if not room_data.get("item_taken", false):
 				var tome := PICKUP_SCENE.instantiate()
 				var tomes := ["tome_anatomia", "tome_fisiologia", "tome_farmacologia", "tome_clinica_geral"]
@@ -175,6 +207,7 @@ func _populate_room_contents() -> void:
 				add_child(tome)
 		
 		"KEY_ITEM":
+			room_data["cleared"] = true
 			if not room_data.get("item_taken", false):
 				var key_item := PICKUP_SCENE.instantiate()
 				key_item.item_type = "key_amoxicilina"
@@ -183,12 +216,17 @@ func _populate_room_contents() -> void:
 				add_child(key_item)
 		
 		"GATE":
-			# Coloca a Barreira de Muco bloqueando a porta direita que leva ao Boss
+			room_data["cleared"] = true
 			if not room_data.get("barrier_opened", false):
 				var barrier := BARRIER_SCENE.instantiate()
 				barrier.position = Vector2(420, 250)
 				barrier.tree_exited.connect(func(): room_data["barrier_opened"] = true)
 				add_child(barrier)
+		
+		_:
+			room_data["cleared"] = true
+			for d in spawned_doors:
+				d.set_locked(false)
 
 
 func _spawn_random_enemies(count: int) -> void:
