@@ -12,6 +12,14 @@ func _ready() -> void:
 	set_collision_layer_value(3, true)
 	
 	_create_vintage_banner()
+	
+	add_to_group("key_obstacle") # Impede que o Player escale este obstáculo
+	visual = get_node_or_null("Visual")
+	
+	set_collision_layer_value(2, true)
+	set_collision_layer_value(3, true)
+	
+	_create_vintage_banner()
 
 
 func _process(delta: float) -> void:

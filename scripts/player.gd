@@ -5,11 +5,11 @@ signal hp_changed(current: float, maximum: float)
 signal breath_changed(current: float, maximum: float, is_exhausted: bool)
 signal special_changed(current: float, maximum: float)
 
-# --- MÁQUINA DE ESTADOS (Seção 11 do GDD) ---
-enum State { IDLE, RUN, JUMP, FALL, DASH, ATTACK, HURT, DEAD }
+# --- MÁQUINA DE ESTADOS ---
+enum State { IDLE, RUN, JUMP, FALL, WALL_CLIMB, DASH, ATTACK, HURT, DEAD }
 var current_state: State = State.IDLE
 
-# --- ATRIBUTOS DO PERSONAGEM (Seção 4.1) ---
+# --- ATRIBUTOS DO PERSONAGEM ---
 @export_group("Atributos Base")
 @export var max_hp: float = 100.0
 @export var max_breath: float = 100.0
@@ -19,7 +19,7 @@ var hp: float = 100.0
 var breath: float = 100.0
 var special: float = 0.0
 
-# --- REGRAS DE FÔLEGO E EXAUSTÃO (Seção 4.2) ---
+# --- REGRAS DE FÔLEGO E EXAUSTÃO ---
 @export_group("Fôlego e Exaustão")
 @export var breath_regen_rate: float = 35.0
 @export var breath_regen_delay: float = 0.6
@@ -35,7 +35,7 @@ var is_exhausted: bool = false
 var dyspnea_timer: float = 0.0
 var suffocation_timer: float = 0.0
 
-# --- REGRAS DO DASH (Seção 4.3) ---
+# --- REGRAS DO DASH ---
 @export_group("Dash")
 @export var dash_speed: float = 380.0
 const DASH_DURATION: float = 0.25
@@ -47,7 +47,7 @@ var dash_cooldown_timer: float = 0.0
 var is_invincible: bool = false
 var hurt_timer: float = 0.0
 
-# --- SISTEMA DE COMBATE (Seções 3.2 e 4.4) ---
+# --- SISTEMA DE COMBATE ---
 @export_group("Combate - Bisturi Inicial")
 @export var light_damage_1: float = 10.0
 @export var light_damage_2: float = 12.0
@@ -66,7 +66,7 @@ var buffered_heavy: bool = false
 var current_attack_damage: float = 10.0
 var hit_targets: Array[Node] = []
 
-# --- MOVIMENTAÇÃO E PULO ---
+# --- MOVIMENTAÇÃO, PULO E ESCALADA ---
 @export_group("Movimentação e Física")
 @export var move_speed: float = 140.0
 @export var acceleration: float = 1200.0
@@ -76,11 +76,18 @@ var hit_targets: Array[Node] = []
 @export var gravity_up: float = 850.0
 @export var gravity_down: float = 1100.0
 
+@export_group("Escalada de Parede")
+@export var climb_up_speed: float = 115.0
+@export var climb_slide_speed: float = 55.0
+@export var wall_jump_push_x: float = 220.0
+@export var wall_jump_velocity_y: float = -350.0
+
 const COYOTE_TIME: float = 0.08
 const JUMP_BUFFER_TIME: float = 0.10
 
 var coyote_timer: float = 0.0
 var jump_buffer_timer: float = 0.0
+var wall_jump_lock_timer: float = 0.0
 var facing_direction: int = 1
 
 var visual_rect: ColorRect
@@ -95,7 +102,6 @@ func _ready() -> void:
 	breath = max_breath
 	special = 0.0
 	
-	# Sincroniza atributos com os Tomos do RunManager
 	refresh_stats_from_run_manager(false)
 	hp = max_hp
 	breath = max_breath
@@ -124,6 +130,9 @@ func _physics_process(delta: float) -> void:
 	match current_state:
 		State.DASH:
 			_process_dash_state(delta)
+		State.WALL_CLIMB:
+			_set_dash_iframes(false)
+			_process_wall_climb_state(delta)
 		State.ATTACK:
 			_set_dash_iframes(false)
 			_apply_gravity(delta)
@@ -149,10 +158,105 @@ func _physics_process(delta: float) -> void:
 			_handle_horizontal_movement(delta)
 			if not _check_dash_input():
 				if not _check_attack_input():
-					_update_locomotion_state()
+					if not _check_wall_climb_entry():
+						_update_locomotion_state()
 	
 	move_and_slide()
 	_update_debug_visuals()
+
+
+# --- SISTEMA DE ESCALADA DE PAREDES (Ignorando Obstáculos de Item-Chave) ---
+func _can_climb_current_wall() -> bool:
+	if not is_on_wall():
+		return false
+	
+	# Verifica todos os objetos colididos neste frame
+	for i in range(get_slide_collision_count()):
+		var col: KinematicCollision2D = get_slide_collision(i)
+		# Considera apenas colisões horizontais (paredes)
+		if abs(col.get_normal().x) > 0.7:
+			var collider: Object = col.get_collider()
+			if collider is Node:
+				# Bloqueia escalada se for Barreira de Muco ou obstáculo que exige item-chave!
+				if collider.is_in_group("key_obstacle") or collider.has_method("dissolve_mucus"):
+					return false
+				if collider.is_in_group("enemies"):
+					return false
+	return true
+
+
+func _is_pressing_climb_up() -> bool:
+	return Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
+
+
+func _is_pressing_climb_down() -> bool:
+	return Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
+
+
+func _check_wall_climb_entry() -> bool:
+	if wall_jump_lock_timer > 0.0 or not _can_climb_current_wall():
+		return false
+	
+	var wall_normal_x: float = get_wall_normal().x
+	var input_axis: float = Input.get_axis("move_left", "move_right")
+	var pushing_toward_wall: bool = (input_axis * wall_normal_x) < -0.1
+	
+	# Entra em escalada ao empurrar contra a parede no ar ou ao segurar W/Cima perto da parede
+	if (not is_on_floor() and pushing_toward_wall) or (_is_pressing_climb_up() and pushing_toward_wall):
+		current_state = State.WALL_CLIMB
+		return true
+	
+	return false
+
+
+func _process_wall_climb_state(_delta: float) -> void:
+	if not _can_climb_current_wall():
+		_update_locomotion_state()
+		return
+	
+	var wall_normal_x: float = get_wall_normal().x
+	var wall_dir: int = -int(sign(wall_normal_x)) # Direção em que a parede está (-1 esquerda, 1 direita)
+	var input_axis: float = Input.get_axis("move_left", "move_right")
+	
+	# Se permitir Dash direto da parede
+	if _check_dash_input():
+		return
+	
+	# Wall Jump: Se apertar Pulo enquanto escala, salta na direção oposta à parede
+	if jump_buffer_timer > 0.0:
+		jump_buffer_timer = 0.0
+		velocity.y = wall_jump_velocity_y
+		velocity.x = wall_normal_x * wall_jump_push_x
+		facing_direction = int(sign(wall_normal_x))
+		if weapon_pivot:
+			weapon_pivot.scale.x = float(facing_direction)
+		wall_jump_lock_timer = 0.16
+		current_state = State.JUMP
+		return
+	
+	# Se o jogador segurar para o lado oposto da parede sem segurar W, solta da parede
+	if (input_axis * wall_normal_x) > 0.2 and not _is_pressing_climb_up():
+		velocity.x = input_axis * move_speed
+		_update_locomotion_state()
+		return
+	
+	# Mantém leve pressão contra a parede para o is_on_wall() continuar ativo no move_and_slide()
+	velocity.x = wall_dir * 25.0
+	facing_direction = wall_dir
+	
+	var speed_mult: float = exhaustion_speed_multiplier if is_exhausted else 1.0
+	if _is_pressing_climb_up():
+		velocity.y = -climb_up_speed * speed_mult
+	elif _is_pressing_climb_down():
+		velocity.y = climb_slide_speed * 1.6
+	elif (input_axis * wall_normal_x) < -0.1:
+		# Se estiver segurando a seta na direção da parede, sobe automaticamente!
+		velocity.y = -climb_up_speed * speed_mult
+	else:
+		# Desliza suavemente se apenas encostar
+		velocity.y = climb_slide_speed
+		if is_on_floor():
+			_update_locomotion_state()
 
 
 # --- GERENCIAMENTO DE TIMERS E RECURSOS ---
@@ -161,6 +265,9 @@ func _update_timers(delta: float) -> void:
 		coyote_timer = COYOTE_TIME
 	else:
 		coyote_timer = max(coyote_timer - delta, 0.0)
+	
+	if wall_jump_lock_timer > 0.0:
+		wall_jump_lock_timer = max(wall_jump_lock_timer - delta, 0.0)
 	
 	if Input.is_action_just_pressed("jump"):
 		jump_buffer_timer = JUMP_BUFFER_TIME
@@ -228,7 +335,7 @@ func consume_breath(amount: float) -> bool:
 	return true
 
 
-# --- SISTEMA DE COMBATE (Combo de 3 golpes e Ataque Pesado) ---
+# --- SISTEMA DE COMBATE ---
 func _check_attack_input() -> bool:
 	if attack_buffer_timer <= 0.0:
 		return false
@@ -328,7 +435,6 @@ func _on_hitbox_target_entered(target: Node) -> void:
 	if not receiver.has_method("take_damage") and target.get_parent() and target.get_parent().has_method("take_damage"):
 		receiver = target.get_parent()
 	
-	# Se for uma Barreira de Muco e o Médico tiver Amoxicilina, dissolve na hora (Seção 4.5)
 	if receiver.has_method("dissolve_mucus") and RunManager.has_key_item("amoxicilina"):
 		hit_targets.append(receiver)
 		receiver.dissolve_mucus()
@@ -337,7 +443,6 @@ func _on_hitbox_target_entered(target: Node) -> void:
 	if receiver.has_method("take_damage"):
 		hit_targets.append(receiver)
 		var final_dmg: float = current_attack_damage
-		# Amoxicilina concede +25% de dano extra contra bactérias/inimigos comuns (Seção 4.5)
 		if RunManager.has_key_item("amoxicilina"):
 			final_dmg *= 1.25
 		receiver.take_damage(final_dmg, facing_direction)
@@ -346,7 +451,7 @@ func _on_hitbox_target_entered(target: Node) -> void:
 		special_changed.emit(special, max_special)
 
 
-# --- LÓGICA DO DASH COM I-FRAMES (Seção 4.3) ---
+# --- LÓGICA DO DASH COM I-FRAMES ---
 func _check_dash_input() -> bool:
 	if Input.is_action_just_pressed("dash"):
 		if not is_exhausted and dash_cooldown_timer <= 0.0 and breath >= COST_DASH:
@@ -417,6 +522,9 @@ func _handle_jump() -> void:
 
 
 func _handle_horizontal_movement(delta: float) -> void:
+	if wall_jump_lock_timer > 0.0:
+		return
+	
 	var input_axis: float = Input.get_axis("move_left", "move_right")
 	var current_max_speed: float = move_speed * (exhaustion_speed_multiplier if is_exhausted else 1.0)
 	
@@ -446,6 +554,8 @@ func _update_debug_visuals() -> void:
 		visual_rect.color = Color("#ffffff")
 	elif is_exhausted:
 		visual_rect.color = Color("#7a5c58")
+	elif current_state == State.WALL_CLIMB:
+		visual_rect.color = Color("#c99e32") # Destaque ocre indicando escalada ativa
 	else:
 		visual_rect.color = Color("#e6d6b8")
 
@@ -463,7 +573,6 @@ func take_damage(amount: float, attacker_dir: int = 0) -> void:
 	
 	if hp <= 0.0:
 		current_state = State.DEAD
-		print("Médico morreu! Reiniciando internação...")
 		await get_tree().create_timer(1.0).timeout
 		if is_inside_tree():
 			RunManager.start_new_run()
