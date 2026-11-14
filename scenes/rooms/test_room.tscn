@@ -62,7 +62,7 @@ item_type = "key_amoxicilina"
 position = Vector2(360, 245)
 
 [node name="Catarrento" parent="." unique_id=466030056 instance=ExtResource("6_dp88d")]
-position = Vector2(123, 247)
+position = Vector2(395, 248)
 
 [node name="Dispneu" parent="." unique_id=1068619283 instance=ExtResource("7_vmham")]
 position = Vector2(311, 242)

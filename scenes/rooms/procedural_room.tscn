@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://cw57agjmgu58h"]
+
+[ext_resource type="Script" uid="uid://b4mhwmi4275jv" path="res://scripts/procedural_room.gd" id="1_65qgq"]
+[ext_resource type="PackedScene" uid="uid://dhtmw3nrf0q2e" path="res://scenes/player/player.tscn" id="2_wkwdv"]
+[ext_resource type="PackedScene" uid="uid://bjw25fqfv7ro7" path="res://scenes/ui/hud.tscn" id="3_wjuuk"]
+
+[node name="ProceduralRoom" type="Node2D" unique_id=769589460]
+script = ExtResource("1_65qgq")
+
+[node name="player" parent="." unique_id=1846245789 instance=ExtResource("2_wkwdv")]
+position = Vector2(19, 260)
+
+[node name="HUD" parent="." unique_id=1353253473 instance=ExtResource("3_wjuuk")]
