@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://kjgku1o2xeuc"]
+
+[ext_resource type="Script" uid="uid://blny6ylcvsi36" path="res://scripts/resfriado_boss.gd" id="1_axow2"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
+size = Vector2(36, 48)
+
+[node name="ResfriadoBoss" type="CharacterBody2D" unique_id=1061166766]
+collision_layer = 4
+collision_mask = 2
+script = ExtResource("1_axow2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1552066134]
+position = Vector2(0, -24)
+shape = SubResource("RectangleShape2D_ohtjd")
+
+[node name="visual" type="ColorRect" parent="." unique_id=1467945890]
+offset_left = -18.0
+offset_top = -48.0
+offset_right = 18.0
+color = Color(0.41960785, 0.5647059, 0.5019608, 1)
+
+[node name="Muzzle" type="Marker2D" parent="." unique_id=773111078]
+position = Vector2(-20, -30)

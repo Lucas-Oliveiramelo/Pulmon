@@ -5,6 +5,7 @@ const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
 const DOOR_SCENE := preload("res://scenes/rooms/room_door.tscn")
 const PICKUP_SCENE := preload("res://scenes/rooms/pickup_item.tscn")
 const BARRIER_SCENE := preload("res://scenes/rooms/mucus_barrier.tscn")
+const BOSS_SCENE := preload("res://scenes/enemies/resfriado_boss.tscn")
 
 const ENEMY_SCENES := [
 	preload("res://scenes/enemies/tossinho.tscn"),
@@ -137,7 +138,6 @@ func _spawn_doors() -> void:
 	
 	if doors_dict.has("left"):
 		var target_left: int = doors_dict["left"]
-		# Se esta sala é o início do ramo lateral, ao voltar pela esquerda o player aparece no centro da sala principal
 		var return_side: String = "right"
 		if RunManager.dungeon_rooms.has(target_left):
 			var target_doors: Dictionary = RunManager.dungeon_rooms[target_left].get("doors", {})
@@ -203,7 +203,7 @@ func _populate_room_contents() -> void:
 				var tomes := ["tome_anatomia", "tome_fisiologia", "tome_farmacologia", "tome_clinica_geral"]
 				tome.item_type = tomes[RunManager.current_room_id % tomes.size()]
 				tome.position = Vector2(240, 245)
-				tome.tree_exited.connect(func(): room_data["item_taken"] = true)
+				tome.tree_exited.connect(_mark_room_item_taken)
 				add_child(tome)
 		
 		"KEY_ITEM":
@@ -212,7 +212,7 @@ func _populate_room_contents() -> void:
 				var key_item := PICKUP_SCENE.instantiate()
 				key_item.item_type = "key_amoxicilina"
 				key_item.position = Vector2(240, 245)
-				key_item.tree_exited.connect(func(): room_data["item_taken"] = true)
+				key_item.tree_exited.connect(_mark_room_item_taken)
 				add_child(key_item)
 		
 		"GATE":
@@ -220,13 +220,34 @@ func _populate_room_contents() -> void:
 			if not room_data.get("barrier_opened", false):
 				var barrier := BARRIER_SCENE.instantiate()
 				barrier.position = Vector2(420, 250)
-				barrier.tree_exited.connect(func(): room_data["barrier_opened"] = true)
+				barrier.tree_exited.connect(_mark_room_barrier_opened)
 				add_child(barrier)
+		
+		"BOSS":
+			if not room_data.get("cleared", false):
+				for d in spawned_doors:
+					d.set_locked(true)
+				var boss := BOSS_SCENE.instantiate()
+				if boss.get_script() == null:
+					boss.set_script(load("res://scripts/resfriado_boss.gd"))
+				boss.position = Vector2(360, 240)
+				boss.boss_defeated.connect(_on_boss_defeated)
+				add_child(boss)
+			else:
+				_spawn_pharmacy_exit()
 		
 		_:
 			room_data["cleared"] = true
 			for d in spawned_doors:
 				d.set_locked(false)
+
+
+func _mark_room_item_taken() -> void:
+	room_data["item_taken"] = true
+
+
+func _mark_room_barrier_opened() -> void:
+	room_data["barrier_opened"] = true
 
 
 func _spawn_random_enemies(count: int) -> void:
@@ -247,3 +268,30 @@ func _create_room_header_ui() -> void:
 	room_banner.scale = Vector2(0.5, 0.5)
 	room_banner.position = Vector2(160, 10)
 	add_child(room_banner)
+
+
+func _on_boss_defeated() -> void:
+	room_data["cleared"] = true
+	for d in spawned_doors:
+		if is_instance_valid(d):
+			d.set_locked(false)
+	_spawn_pharmacy_exit()
+
+
+func _spawn_pharmacy_exit() -> void:
+	var pharm_door: Area2D = DOOR_SCENE.instantiate()
+	if pharm_door.get_script() == null:
+		pharm_door.set_script(load("res://scripts/room_door.gd"))
+	pharm_door.position = Vector2(440, 250)
+	add_child(pharm_door)
+	pharm_door.setup_door(-1, "left", "FARMACIA >")
+	pharm_door.body_entered.connect(_on_pharmacy_door_entered)
+
+
+func _on_pharmacy_door_entered(body: Node) -> void:
+	if body.is_in_group("player"):
+		if player:
+			RunManager.player_current_hp = player.hp
+			RunManager.player_current_breath = player.breath
+			RunManager.player_current_special = player.special
+		get_tree().call_deferred("change_scene_to_file", "res://scenes/rooms/pharmacy_room.tscn")

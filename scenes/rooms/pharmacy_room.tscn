@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dq5eni330v3fp"]
+
+[ext_resource type="Script" uid="uid://cpmbta5edqffl" path="res://scripts/pharmacy_room.gd" id="1_aupvx"]
+
+[node name="PharmacyRoom" type="Node2D" unique_id=1615471190]
+script = ExtResource("1_aupvx")
