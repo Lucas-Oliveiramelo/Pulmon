@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://b1b50s7ms1d2u"]
+
+[ext_resource type="Script" uid="uid://xlrnfqaofj8y" path="res://scripts/catarrento.gd" id="1_dk2da"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bs8fq"]
+size = Vector2(22, 12)
+
+[node name="Catarrento" type="CharacterBody2D" unique_id=466030056]
+collision_layer = 4
+collision_mask = 2
+script = ExtResource("1_dk2da")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2112210546]
+position = Vector2(0, -6)
+shape = SubResource("RectangleShape2D_bs8fq")
+
+[node name="Visual" type="ColorRect" parent="." unique_id=457784570]
+offset_left = -11.0
+offset_top = -12.0
+offset_right = 11.0
+color = Color(0.32156864, 0.4745098, 0.43529412, 1)

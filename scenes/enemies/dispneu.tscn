@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://bigy6m4qh3351"]
+
+[ext_resource type="Script" uid="uid://c14q4w8ogjykc" path="res://scripts/dispneu.gd" id="1_orn2c"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_vk5bf"]
+radius = 9.0
+
+[node name="Dispneu" type="CharacterBody2D" unique_id=1068619283]
+collision_layer = 4
+collision_mask = 2
+script = ExtResource("1_orn2c")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1124228107]
+position = Vector2(0, -12)
+shape = SubResource("CircleShape2D_vk5bf")
+
+[node name="Visual" type="ColorRect" parent="." unique_id=1520851441]
+offset_left = -9.0
+offset_top = -21.0
+offset_right = 9.0
+offset_bottom = -3.0
+color = Color(0.6156863, 0.5058824, 0.5372549, 1)

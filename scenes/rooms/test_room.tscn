@@ -2,10 +2,11 @@
 
 [ext_resource type="PackedScene" uid="uid://dhtmw3nrf0q2e" path="res://scenes/player/player.tscn" id="1_mjm5x"]
 [ext_resource type="PackedScene" uid="uid://bjw25fqfv7ro7" path="res://scenes/ui/hud.tscn" id="3_6vnwl"]
-[ext_resource type="PackedScene" uid="uid://bpofqtkrbkg03" path="res://scenes/enemies/febrao.tscn" id="3_i7p6j"]
-[ext_resource type="PackedScene" uid="uid://dmbka08cffaph" path="res://scenes/enemies/tossinho.tscn" id="4_betf1"]
 [ext_resource type="PackedScene" uid="uid://cxj72osyobwau" path="res://scenes/rooms/mucus_barrier.tscn" id="5_nnide"]
+[ext_resource type="PackedScene" uid="uid://b860n8jdp8ynl" path="res://scenes/enemies/espirrao.tscn" id="5_vf0v6"]
+[ext_resource type="PackedScene" uid="uid://b1b50s7ms1d2u" path="res://scenes/enemies/catarrento.tscn" id="6_dp88d"]
 [ext_resource type="PackedScene" uid="uid://bd3hejq7wqquq" path="res://scenes/rooms/pickup_item.tscn" id="6_vf0v6"]
+[ext_resource type="PackedScene" uid="uid://bigy6m4qh3351" path="res://scenes/enemies/dispneu.tscn" id="7_vmham"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
 size = Vector2(480, 20)
@@ -48,12 +49,6 @@ position = Vector2(200, 250)
 
 [node name="HUD" parent="." unique_id=1353253473 groups=["player"] instance=ExtResource("3_6vnwl")]
 
-[node name="Febrao" parent="." unique_id=1565805516 instance=ExtResource("3_i7p6j")]
-position = Vector2(90, 220)
-
-[node name="Tossinho" parent="." unique_id=8598463 instance=ExtResource("4_betf1")]
-position = Vector2(360, 245)
-
 [node name="MucusBarrier" parent="." unique_id=767421798 instance=ExtResource("5_nnide")]
 position = Vector2(420, 250)
 
@@ -62,3 +57,12 @@ position = Vector2(55, 245)
 
 [node name="PickupItem" parent="PickupItem" unique_id=1601340014 instance=ExtResource("6_vf0v6")]
 item_type = "key_amoxicilina"
+
+[node name="Espirrao" parent="." unique_id=116276146 instance=ExtResource("5_vf0v6")]
+position = Vector2(360, 245)
+
+[node name="Catarrento" parent="." unique_id=466030056 instance=ExtResource("6_dp88d")]
+position = Vector2(123, 247)
+
+[node name="Dispneu" parent="." unique_id=1068619283 instance=ExtResource("7_vmham")]
+position = Vector2(311, 242)

@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://dl2jmww22a5tt"]
+
+[ext_resource type="Script" uid="uid://idbffl8dfji2" path="res://scripts/mucus_puddle.gd" id="1_11hnm"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
+size = Vector2(28, 6)
+
+[node name="MucusPuddle" type="Area2D" unique_id=550202481]
+collision_layer = 0
+script = ExtResource("1_11hnm")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1695210761]
+position = Vector2(0, -3)
+shape = SubResource("RectangleShape2D_ohtjd")
+
+[node name="visual" type="ColorRect" parent="." unique_id=674216080]
+offset_left = -14.0
+offset_top = -4.0
+offset_right = 14.0

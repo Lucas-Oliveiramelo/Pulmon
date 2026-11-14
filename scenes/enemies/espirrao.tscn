@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://b860n8jdp8ynl"]
+
+[ext_resource type="Script" uid="uid://d3aj12cf074en" path="res://scripts/espirrao.gd" id="1_qk0fa"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vk5bf"]
+size = Vector2(18, 28)
+
+[node name="Espirrao" type="CharacterBody2D" unique_id=116276146]
+collision_layer = 4
+collision_mask = 2
+script = ExtResource("1_qk0fa")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1343211049]
+position = Vector2(0, -14)
+shape = SubResource("RectangleShape2D_vk5bf")
+
+[node name="Visual" type="ColorRect" parent="." unique_id=1473111186]
+offset_left = -9.0
+offset_top = -28.0
+offset_right = 9.0
+color = Color(0.49803922, 0.61960787, 0.69803923, 1)
+
+[node name="NozzleMarker" type="Marker2D" parent="." unique_id=484105398]
+position = Vector2(12, -18)
