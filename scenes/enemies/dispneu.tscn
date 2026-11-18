@@ -1,9 +1,141 @@
 [gd_scene format=3 uid="uid://bigy6m4qh3351"]
 
 [ext_resource type="Script" uid="uid://c14q4w8ogjykc" path="res://scripts/dispneu.gd" id="1_orn2c"]
+[ext_resource type="Shader" uid="uid://cc62loi0dugpm" path="res://assets/shaders/sprite_chroma_key.gdshader" id="2_cbqpo"]
+[ext_resource type="Texture2D" uid="uid://c2cy5espyc4x8" path="res://assets/sprites/dispneu_spritesheet.jpg" id="3_cbqpo"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_vk5bf"]
-radius = 9.0
+radius = 21.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vk5bf"]
+shader = ExtResource("2_cbqpo")
+shader_parameter/key_color = Color(1, 0, 1, 1)
+shader_parameter/similarity = 0.5050000239875
+shader_parameter/smoothness = 0.5
+shader_parameter/border_erosion = 0.46000002185
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cmsls"]
+atlas = ExtResource("3_cbqpo")
+region = Rect2(0, 0, 550, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2ltwp"]
+atlas = ExtResource("3_cbqpo")
+region = Rect2(550, 0, 550, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_uwwjs"]
+atlas = ExtResource("3_cbqpo")
+region = Rect2(1100, 0, 550, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ffneu"]
+atlas = ExtResource("3_cbqpo")
+region = Rect2(1650, 0, 550, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c4xvk"]
+atlas = ExtResource("3_cbqpo")
+region = Rect2(2200, 0, 550, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5gl3r"]
+atlas = ExtResource("3_cbqpo")
+region = Rect2(0, 500, 550, 500)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1kyoo"]
+atlas = ExtResource("3_cbqpo")
+region = Rect2(550, 500, 550, 500)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nj2ee"]
+atlas = ExtResource("3_cbqpo")
+region = Rect2(1100, 500, 550, 500)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0fxa6"]
+atlas = ExtResource("3_cbqpo")
+region = Rect2(1650, 500, 550, 500)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rlqsy"]
+atlas = ExtResource("3_cbqpo")
+region = Rect2(2200, 500, 550, 500)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2e83y"]
+atlas = ExtResource("3_cbqpo")
+region = Rect2(0, 1016, 550, 500)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_t6804"]
+atlas = ExtResource("3_cbqpo")
+region = Rect2(618, 1016, 550, 500)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nsld3"]
+atlas = ExtResource("3_cbqpo")
+region = Rect2(1168, 1016, 550, 500)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_u4mur"]
+atlas = ExtResource("3_cbqpo")
+region = Rect2(1718, 1016, 550, 500)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_b3xxu"]
+atlas = ExtResource("3_cbqpo")
+region = Rect2(2250, 1016, 450, 500)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_ohtjd"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cmsls")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2ltwp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_uwwjs")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ffneu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_c4xvk")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 7.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5gl3r")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1kyoo")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nj2ee")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0fxa6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rlqsy")
+}],
+"loop": 1,
+"name": &"inhale",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2e83y")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_t6804")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nsld3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_u4mur")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_b3xxu")
+}],
+"loop": 0,
+"name": &"shoot",
+"speed": 5.0
+}]
 
 [node name="Dispneu" type="CharacterBody2D" unique_id=1068619283]
 collision_layer = 4
@@ -15,8 +147,17 @@ position = Vector2(0, -12)
 shape = SubResource("CircleShape2D_vk5bf")
 
 [node name="Visual" type="ColorRect" parent="." unique_id=1520851441]
+visible = false
 offset_left = -9.0
 offset_top = -21.0
 offset_right = 9.0
 offset_bottom = -3.0
 color = Color(0.6156863, 0.5058824, 0.5372549, 1)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2050865287]
+texture_filter = 4
+material = SubResource("ShaderMaterial_vk5bf")
+position = Vector2(-2.0000024, -14.499999)
+scale = Vector2(0.08727273, 0.06445312)
+sprite_frames = SubResource("SpriteFrames_ohtjd")
+animation = &"idle"

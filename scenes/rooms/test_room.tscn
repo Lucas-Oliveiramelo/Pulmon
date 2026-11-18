@@ -45,7 +45,7 @@ offset_bottom = 600.0
 color = Color(0.4351923, 0.43519226, 0.43519226, 1)
 
 [node name="player" parent="." unique_id=1846245789 instance=ExtResource("1_mjm5x")]
-position = Vector2(200, 250)
+position = Vector2(193, 213)
 
 [node name="HUD" parent="." unique_id=1353253473 groups=["player"] instance=ExtResource("3_6vnwl")]
 
