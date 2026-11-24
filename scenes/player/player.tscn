@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://ieffi5cehta" path="res://assets/sprites/novo sprite doutor.jpg" id="3_lvxji"]
 [ext_resource type="Texture2D" uid="uid://co7ktbcicdjab" path="res://assets/sprites/novo sprite doutor dash 1.jpg" id="4_75vfm"]
 [ext_resource type="Texture2D" uid="uid://bg55f63jakcws" path="res://assets/sprites/novo sprite doutor dash 2.jpg" id="5_0owmy"]
+[ext_resource type="Texture2D" uid="uid://bif63a6llju5d" path="res://assets/sprites/doctor_special.jpg" id="6_75vfm"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
 size = Vector2(175, 366.66663)
@@ -15,7 +16,7 @@ size = Vector2(172.625, 137.5)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_5gtgg"]
 shader = ExtResource("2_gmlin")
 shader_parameter/key_color = Color(0.6156863, 0.050980393, 0.5372549, 1)
-shader_parameter/similarity = 0.1170000055575
+shader_parameter/similarity = 0.322000015295
 shader_parameter/smoothness = 0.0
 shader_parameter/border_erosion = 0.0
 
@@ -146,6 +147,30 @@ region = Rect2(1343, 222, 155, 210)
 [sub_resource type="AtlasTexture" id="AtlasTexture_cnsyf"]
 atlas = ExtResource("3_lvxji")
 region = Rect2(1518, 222, 155, 210)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8qxvo"]
+atlas = ExtResource("6_75vfm")
+region = Rect2(643, 609, 170, 250)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5q8fn"]
+atlas = ExtResource("6_75vfm")
+region = Rect2(870, 609, 185, 250)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wva7c"]
+atlas = ExtResource("6_75vfm")
+region = Rect2(1165, 900, 400, 210)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7obkq"]
+atlas = ExtResource("6_75vfm")
+region = Rect2(1059, 609, 535, 250)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vo27k"]
+atlas = ExtResource("6_75vfm")
+region = Rect2(1609, 923, 175, 210)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_genst"]
+atlas = ExtResource("6_75vfm")
+region = Rect2(1613, 649, 175, 210)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_vk5bf"]
 animations = [{
@@ -312,6 +337,38 @@ animations = [{
 }],
 "loop": 1,
 "name": &"run",
+"speed": 18.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8qxvo")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5q8fn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5q8fn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wva7c")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wva7c")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7obkq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7obkq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vo27k")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_genst")
+}],
+"loop": 0,
+"name": &"special",
 "speed": 15.0
 }]
 
@@ -341,6 +398,7 @@ position_smoothing_enabled = true
 position_smoothing_speed = 8.0
 
 [node name="WeaponPivot" type="Node2D" parent="." unique_id=876388657]
+visible = false
 position = Vector2(100, 25)
 
 [node name="Hitbox" type="Area2D" parent="WeaponPivot" unique_id=1745280100]
@@ -367,4 +425,5 @@ material = SubResource("ShaderMaterial_5gtgg")
 position = Vector2(18.75, 75)
 scale = Vector2(1.3578869, 1.2469815)
 sprite_frames = SubResource("SpriteFrames_vk5bf")
-animation = &"attack"
+animation = &"run"
+frame_progress = 0.15499206

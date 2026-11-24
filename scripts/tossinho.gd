@@ -4,8 +4,8 @@ enum State { IDLE, PATROL, CHASE, PUFF_ATTACK, HURT, DEAD }
 var current_state: State = State.PATROL
 
 @export var max_hp: float = 30.0
-@export var move_speed: float = 65.0
-@export var chase_speed: float = 95.0
+@export var move_speed: float = 60.0
+@export var chase_speed: float = 75.0
 @export var contact_damage: float = 12.0
 @export var detection_range: float = 190.0
 @export var puff_attack_range: float = 65.0

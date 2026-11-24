@@ -5,7 +5,7 @@
 [ext_resource type="Shader" uid="uid://cc62loi0dugpm" path="res://assets/shaders/sprite_chroma_key.gdshader" id="2_dh4f1"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
-size = Vector2(64, 58)
+size = Vector2(97, 81)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hha1x"]
 shader = ExtResource("2_dh4f1")
@@ -218,7 +218,7 @@ collision_mask = 2
 script = ExtResource("1_axow2")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1552066134]
-position = Vector2(8, -29)
+position = Vector2(14.5, -40.5)
 shape = SubResource("RectangleShape2D_ohtjd")
 
 [node name="visual" type="ColorRect" parent="." unique_id=1467945890]
@@ -232,10 +232,9 @@ color = Color(0.41960785, 0.5647059, 0.5019608, 1)
 position = Vector2(-20, -30)
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=667209705]
+texture_filter = 4
 material = SubResource("ShaderMaterial_hha1x")
-position = Vector2(7, -28)
-scale = Vector2(0.18910715, 0.16883333)
+position = Vector2(15.148652, -42.458336)
+scale = Vector2(0.25925672, 0.21770833)
 sprite_frames = SubResource("SpriteFrames_ohtjd")
-animation = &"sneeze"
-frame = 5
-frame_progress = 1.0
+animation = &"idle"

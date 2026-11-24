@@ -2,6 +2,15 @@
 
 [ext_resource type="Script" uid="uid://ds0moqxyj8blw" path="res://scripts/hud.gd" id="1_0mwgc"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ohtjd"]
+bg_color = Color(0.61960787, 0.16470589, 0.16862746, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vk5bf"]
+bg_color = Color(0.8784314, 0.62352943, 0.24313726, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bs8fq"]
+bg_color = Color(0.2, 0.36078432, 0.40392157, 1)
+
 [node name="HUD" type="CanvasLayer" unique_id=1353253473]
 script = ExtResource("1_0mwgc")
 
@@ -9,21 +18,25 @@ script = ExtResource("1_0mwgc")
 offset_top = 10.0
 offset_right = 110.0
 offset_bottom = 48.0
+theme_override_constants/separation = 8
 
 [node name="HPBar" type="ProgressBar" parent="BarsContainer" unique_id=1539924667]
 custom_minimum_size = Vector2(110, 10)
 layout_mode = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_ohtjd")
 value = 100.0
 show_percentage = false
 
 [node name="BreathBar" type="ProgressBar" parent="BarsContainer" unique_id=1859464369]
 custom_minimum_size = Vector2(110, 10)
 layout_mode = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_vk5bf")
 value = 100.0
 show_percentage = false
 
 [node name="SpecialBar" type="ProgressBar" parent="BarsContainer" unique_id=1525989997]
 custom_minimum_size = Vector2(110, 10)
 layout_mode = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_bs8fq")
 value = 100.0
 show_percentage = false

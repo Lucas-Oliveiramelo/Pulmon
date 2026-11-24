@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://bqjutomx0k47q" path="res://assets/sprites/catarrento_spritesheet.jpg" id="3_a326j"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bs8fq"]
-size = Vector2(31, 20)
+size = Vector2(33, 20)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vk5bf"]
 shader = ExtResource("2_c844l")
@@ -122,8 +122,8 @@ collision_mask = 2
 script = ExtResource("1_dk2da")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2112210546]
-texture_filter = 4
-position = Vector2(4.5, -10)
+texture_filter = 2
+position = Vector2(5.5, -10)
 shape = SubResource("RectangleShape2D_bs8fq")
 
 [node name="Visual" type="ColorRect" parent="." unique_id=457784570]
@@ -136,8 +136,8 @@ color = Color(0.32156864, 0.4745098, 0.43529412, 1)
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1953497584]
 texture_filter = 3
 material = SubResource("ShaderMaterial_vk5bf")
-position = Vector2(7.600001, -11.249999)
-scale = Vector2(0.071875006, 0.06911764)
+position = Vector2(9.099998, -11.249999)
+scale = Vector2(0.07773437, 0.06911764)
 sprite_frames = SubResource("SpriteFrames_ohtjd")
 animation = &"spit"
 frame = 3

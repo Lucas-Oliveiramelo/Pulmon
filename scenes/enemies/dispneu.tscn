@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://c2cy5espyc4x8" path="res://assets/sprites/dispneu_spritesheet.jpg" id="3_cbqpo"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_vk5bf"]
-radius = 21.0
+radius = 18.027756
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vk5bf"]
 shader = ExtResource("2_cbqpo")
@@ -157,7 +157,7 @@ color = Color(0.6156863, 0.5058824, 0.5372549, 1)
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2050865287]
 texture_filter = 4
 material = SubResource("ShaderMaterial_vk5bf")
-position = Vector2(-2.0000024, -14.499999)
-scale = Vector2(0.08727273, 0.06445312)
+position = Vector2(-1, -14)
+scale = Vector2(0.09272727, 0.06640625)
 sprite_frames = SubResource("SpriteFrames_ohtjd")
 animation = &"idle"

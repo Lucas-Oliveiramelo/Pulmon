@@ -75,10 +75,16 @@ var last_safe_respawn_pos: Vector2 = Vector2(92.0, 360.0)
 var player: CharacterBody2D = null
 var hud_layer: CanvasLayer = null
 var spawned_doors: Array[Node] = []
+var branch_door: Node = null
 var enemy_spawn_points: Array[Vector2] = []
 var safe_item_spawn_points: Array[Vector2] = []
 var room_data: Dictionary = {}
 var room_banner: Label
+var tex_tileset: Texture2D = null
+
+var active_mini_boss: Node2D = null
+var mini_boss_ui_layer: CanvasLayer = null
+var mini_boss_hp_bar: ProgressBar = null
 
 var left_door_pos: Vector2 = Vector2(52.0, 385.0)
 var right_door_pos: Vector2 = Vector2(908.0, 385.0)
@@ -150,6 +156,7 @@ func _find_tile_tex(base_name: String) -> Texture2D:
 
 
 func _load_individual_tile_textures() -> void:
+	tex_tileset = _find_tile_tex("lung_tileset")
 	tex_ground = _find_tile_tex("lung_ground")
 	tex_plat_mid = _find_tile_tex("lung_platform_mid")
 	tex_plat_small = _find_tile_tex("lung_platform_small")
@@ -191,6 +198,61 @@ func _is_starting_room() -> bool:
 	return false
 
 
+func _ensure_end_of_branch_return_room() -> void:
+	var doors_dict: Dictionary = room_data.get("doors", {})
+	if doors_dict.has("right") or doors_dict.has("branch") or _is_starting_room():
+		return
+	
+	if str(room_data.get("type", "")).to_upper() == "BRANCH_RETURN":
+		return
+	
+	var curr_id: int = RunManager.current_room_id
+	var branch_depth: int = 0
+	var first_branch_host_id: int = -1
+	var safety: int = 0
+	
+	while safety < 25:
+		safety += 1
+		var host_id: int = -1
+		var via_branch: bool = false
+		
+		for r_id in RunManager.dungeon_rooms.keys():
+			var d: Dictionary = RunManager.dungeon_rooms[r_id].get("doors", {})
+			if d.get("branch", -1) == curr_id:
+				host_id = int(r_id)
+				via_branch = true
+				break
+			elif d.get("right", -1) == curr_id:
+				host_id = int(r_id)
+				via_branch = false
+		
+		if host_id != -1:
+			if via_branch:
+				branch_depth += 1
+				first_branch_host_id = host_id
+			curr_id = host_id
+		else:
+			break
+	
+	if branch_depth >= 1 and first_branch_host_id != -1:
+		var new_room_id: int = 100 + RunManager.current_room_id
+		while RunManager.dungeon_rooms.has(new_room_id):
+			new_room_id += 1
+		
+		doors_dict["right"] = new_room_id
+		room_data["doors"] = doors_dict
+		
+		# Retorna diretamente para a sala que abriu a ramificação (ex: Sala 5)
+		RunManager.dungeon_rooms[new_room_id] = {
+			"type": "BRANCH_RETURN",
+			"cleared": true,
+			"return_target_id": first_branch_host_id,
+			"doors": {
+				"left": RunManager.current_room_id
+			}
+		}
+
+
 # ==============================================================================
 # GERADOR PRINCIPAL DA FASE (ZONA INICIAL -> SEGMENTOS -> DESCANSOS -> ZONA FINAL)
 # ==============================================================================
@@ -199,12 +261,25 @@ func _build_room_geometry() -> void:
 	safe_item_spawn_points.clear()
 	has_branch_spawned = false
 	
+	var safe_min_y: float = clampf(minf(min_ground_y, max_ground_y), 150.0, ROOM_HEIGHT - 60.0)
+	var safe_max_y: float = clampf(maxf(min_ground_y, max_ground_y), safe_min_y, ROOM_HEIGHT - 20.0)
+	
+	_ensure_end_of_branch_return_room()
+	
 	var r_type: String = str(room_data.get("type", "COMBAT")).to_upper()
 	var doors_dict: Dictionary = room_data.get("doors", {})
 	var has_branch: bool = doors_dict.has("branch")
 	
-	var safe_min_y: float = clampf(minf(min_ground_y, max_ground_y), 150.0, ROOM_HEIGHT - 60.0)
-	var safe_max_y: float = clampf(maxf(min_ground_y, max_ground_y), safe_min_y, ROOM_HEIGHT - 20.0)
+	# Sala dedicada ao final da última ramificação para retorno seguro
+	if r_type == "BRANCH_RETURN":
+		current_ground_y = safe_max_y
+		current_room_width = 560.0
+		_create_ground_block(0.0, current_room_width, current_ground_y, ground_thickness)
+		left_door_pos = Vector2(52.0, current_ground_y - 16.0)
+		right_door_pos = Vector2(current_room_width - 52.0, current_ground_y - 16.0)
+		last_safe_respawn_pos = Vector2(92.0, current_ground_y - 24.0)
+		_build_outer_enclosure()
+		return
 	
 	# 1. SALA INICIAL (Totalmente plana, segura e curta)
 	if _is_starting_room():
@@ -221,8 +296,8 @@ func _build_room_geometry() -> void:
 		_build_outer_enclosure()
 		return
 	
-	# 2. SALA DE BOSS OU PORTÃO (Arena plana com plataformas de apoio)
-	if r_type == "GATE" or r_type == "BOSS":
+	# 2. SALA DE BOSS (Arena ampla com apenas 1 plataforma alta para o Boss não ficar preso)
+	if r_type == "BOSS":
 		current_ground_y = safe_max_y
 		current_room_width = 960.0
 		_create_ground_block(0.0, current_room_width, current_ground_y, ground_thickness)
@@ -231,13 +306,26 @@ func _build_room_geometry() -> void:
 		safe_item_spawn_points.append(Vector2(current_room_width * 0.5, current_ground_y - 22.0))
 		last_safe_respawn_pos = Vector2(92.0, current_ground_y - 24.0)
 		
-		_create_floating_platform(Vector2(240.0, current_ground_y - 54.0), 76.0)
-		_create_floating_platform(Vector2(480.0, current_ground_y - 88.0), 92.0)
-		_create_floating_platform(Vector2(720.0, current_ground_y - 54.0), 76.0)
+		_create_floating_platform(Vector2(480.0, current_ground_y - 78.0), 86.0)
 		_build_outer_enclosure()
 		return
 	
-	# 3. FASE SIDE-SCROLLER PROCEDURAL POR SEGMENTOS
+	# 3. SALA DE PORTÃO (GATE)
+	if r_type == "GATE":
+		current_ground_y = safe_max_y
+		current_room_width = 960.0
+		_create_ground_block(0.0, current_room_width, current_ground_y, ground_thickness)
+		left_door_pos = Vector2(52.0, current_ground_y - 16.0)
+		right_door_pos = Vector2(current_room_width - 52.0, current_ground_y - 16.0)
+		safe_item_spawn_points.append(Vector2(current_room_width * 0.5, current_ground_y - 22.0))
+		last_safe_respawn_pos = Vector2(92.0, current_ground_y - 24.0)
+		
+		_create_floating_platform(Vector2(280.0, current_ground_y - 58.0), 76.0)
+		_create_floating_platform(Vector2(540.0, current_ground_y - 84.0), 88.0)
+		_build_outer_enclosure()
+		return
+	
+	# 4. FASE SIDE-SCROLLER PROCEDURAL POR SEGMENTOS
 	var cursor_x: float = 0.0
 	current_ground_y = clampf(safe_max_y - 12.0, safe_min_y, safe_max_y)
 	
@@ -274,15 +362,17 @@ func _build_room_geometry() -> void:
 		_create_ground_block(cursor_x, connector_len, current_ground_y, ground_thickness)
 		
 		var connector_mid := Vector2(cursor_x + connector_len * 0.5, current_ground_y - 22.0)
-		enemy_spawn_points.append(Vector2(connector_mid.x, current_ground_y - 18.0))
+		enemy_spawn_points.append(Vector2(cursor_x + connector_len * 0.35, current_ground_y - 18.0))
+		enemy_spawn_points.append(Vector2(cursor_x + connector_len * 0.72, current_ground_y - 18.0))
 		safe_item_spawn_points.append(connector_mid)
 		cursor_x += connector_len
 		
 		if has_branch and not has_branch_spawned and i >= branch_target_index:
 			var branch_x: float = cursor_x - connector_len * 0.5
-			var step_h: float = minf(max_jump_height_y * 0.72, 48.0)
-			var plat_y: float = clampf(current_ground_y - step_h, 115.0, current_ground_y - 32.0)
-			_create_floating_platform(Vector2(branch_x, plat_y), 76.0)
+			# Folga mínima de 62px acima do chão e plataforma atravessável de baixo para cima
+			var clearance_h: float = clampf(max_jump_height_y * 0.92, 62.0, 66.0)
+			var plat_y: float = clampf(current_ground_y - clearance_h, 95.0, current_ground_y - 62.0)
+			_create_floating_platform(Vector2(branch_x, plat_y), 76.0, true)
 			branch_door_pos = Vector2(branch_x, plat_y - 16.0)
 			has_branch_spawned = true
 		
@@ -290,6 +380,7 @@ func _build_room_geometry() -> void:
 		if (i + 1) % 4 == 0 and (i + 1) < total_segments:
 			var rest_len: float = maxf(rest_zone_length, 180.0)
 			_create_ground_block(cursor_x, rest_len, current_ground_y, ground_thickness)
+			enemy_spawn_points.append(Vector2(cursor_x + rest_len * 0.5, current_ground_y - 18.0))
 			safe_item_spawn_points.append(Vector2(cursor_x + rest_len * 0.5, current_ground_y - 22.0))
 			cursor_x += rest_len
 	
@@ -301,8 +392,9 @@ func _build_room_geometry() -> void:
 	
 	if has_branch and not has_branch_spawned:
 		var fallback_x: float = cursor_x + final_len * 0.45
-		var plat_y: float = clampf(current_ground_y - minf(max_jump_height_y * 0.72, 48.0), 115.0, current_ground_y - 32.0)
-		_create_floating_platform(Vector2(fallback_x, plat_y), 76.0)
+		var clearance_h: float = clampf(max_jump_height_y * 0.92, 62.0, 66.0)
+		var plat_y: float = clampf(current_ground_y - clearance_h, 95.0, current_ground_y - 62.0)
+		_create_floating_platform(Vector2(fallback_x, plat_y), 76.0, true)
 		branch_door_pos = Vector2(fallback_x, plat_y - 16.0)
 		has_branch_spawned = true
 	
@@ -337,7 +429,8 @@ func _generate_segment_flat_ground(start_x: float, difficulty: float, min_y: flo
 	current_ground_y = clampf(current_ground_y + delta_y, min_y, max_y)
 	
 	_create_ground_block(start_x, length, current_ground_y, ground_thickness)
-	enemy_spawn_points.append(Vector2(start_x + length * 0.5, current_ground_y - 18.0))
+	enemy_spawn_points.append(Vector2(start_x + length * 0.30, current_ground_y - 18.0))
+	enemy_spawn_points.append(Vector2(start_x + length * 0.72, current_ground_y - 18.0))
 	safe_item_spawn_points.append(Vector2(start_x + length * 0.5, current_ground_y - 22.0))
 	return start_x + length
 
@@ -381,8 +474,9 @@ func _generate_segment_stairs(start_x: float, difficulty: float, min_y: float, m
 	for s in range(steps):
 		current_ground_y = clampf(current_ground_y + dir_sign * step_height, min_y, max_y)
 		_create_ground_block(x_cursor, step_width + 10.0, current_ground_y, ground_thickness)
-		if s == steps / 2:
+		if s == 1 or s == steps - 1:
 			enemy_spawn_points.append(Vector2(x_cursor + step_width * 0.5, current_ground_y - 18.0))
+		if s == steps / 2:
 			safe_item_spawn_points.append(Vector2(x_cursor + step_width * 0.5, current_ground_y - 22.0))
 		x_cursor += step_width
 	
@@ -409,7 +503,7 @@ func _generate_segment_floating_platforms(start_x: float, difficulty: float, min
 		var center_x: float = x_cursor + gap + plat_w * 0.5
 		_create_floating_platform(Vector2(center_x, plat_y), plat_w)
 		
-		if p % 2 == 1:
+		if p >= 1:
 			enemy_spawn_points.append(Vector2(center_x, plat_y - 16.0))
 		
 		x_cursor += gap + plat_w
@@ -497,9 +591,15 @@ func _create_ground_block(start_x: float, width: float, top_y: float, thickness:
 	add_child(body)
 
 
-func _create_floating_platform(center_pos: Vector2, width: float) -> void:
+func _create_floating_platform(center_pos: Vector2, width: float, one_way: bool = false) -> void:
 	var sz := Vector2(width, 10.0)
 	var body := _make_static_body(center_pos, sz)
+	
+	if one_way:
+		for child in body.get_children():
+			if child is CollisionShape2D:
+				child.one_way_collision = true
+				child.one_way_collision_margin = 4.0
 	
 	var use_tex: Texture2D = tex_plat_mid if (width >= 70.0 and tex_plat_mid != null) else (tex_plat_small if tex_plat_small != null else tex_plat_mid)
 	if use_tex:
@@ -653,7 +753,8 @@ func _stylize_door_with_individual_tex(door: Node2D, arrival: String) -> void:
 			child.add_theme_color_override("font_outline_color", Color("#14110f"))
 			child.add_theme_constant_override("outline_size", 3)
 	
-	var use_tex: Texture2D = tex_door_branch if ((arrival == "branch" or arrival == "shortcut_return") and tex_door_branch != null) else tex_door_normal
+	var is_branch_style: bool = arrival in ["branch", "shortcut_return"] or str(room_data.get("type", "")).to_upper() == "BRANCH_RETURN"
+	var use_tex: Texture2D = tex_door_branch if (is_branch_style and tex_door_branch != null) else tex_door_normal
 	if not use_tex:
 		return
 	
@@ -672,51 +773,22 @@ func _stylize_door_with_individual_tex(door: Node2D, arrival: String) -> void:
 	door.add_child(spr)
 
 
-func _get_second_branch_return_target() -> int:
-	var curr_id: int = RunManager.current_room_id
-	var branch_depth: int = 0
-	var root_branch_host_id: int = -1
-	
-	# Sobe a árvore de salas verificando o histórico de ramificações ("branch" ou caminho interno do ramo)
-	var safety_counter: int = 0
-	while safety_counter < 20:
-		safety_counter += 1
-		var found_host: int = -1
-		var via_branch: bool = false
-		
-		for r_id in RunManager.dungeon_rooms.keys():
-			var d: Dictionary = RunManager.dungeon_rooms[r_id].get("doors", {})
-			if d.get("branch", -1) == curr_id:
-				found_host = int(r_id)
-				via_branch = true
-				break
-			elif d.get("right", -1) == curr_id:
-				found_host = int(r_id)
-				via_branch = false
-		
-		if found_host != -1:
-			if via_branch:
-				branch_depth += 1
-				root_branch_host_id = found_host
-			curr_id = found_host
-		else:
-			break
-	
-	# Se estamos no final da 2ª ramificação, retorna a sala imediatamente anterior à 1ª ramificação
-	if branch_depth >= 2 and root_branch_host_id != -1:
-		var host_doors: Dictionary = RunManager.dungeon_rooms[root_branch_host_id].get("doors", {})
-		if host_doors.has("left"):
-			return int(host_doors["left"])
-		return root_branch_host_id
-	
-	return -1
+func _set_main_doors_locked(locked: bool) -> void:
+	for d in spawned_doors:
+		if is_instance_valid(d):
+			if d == branch_door:
+				d.set_locked(false)
+			else:
+				d.set_locked(locked)
 
 
 func _spawn_doors() -> void:
+	branch_door = null
 	var doors_dict: Dictionary = room_data.get("doors", {})
+	var r_type: String = str(room_data.get("type", "COMBAT")).to_upper()
 	
 	if doors_dict.has("left"):
-		var target_left: int = doors_dict["left"]
+		var target_left: int = int(doors_dict["left"])
 		var return_side: String = "right"
 		if RunManager.dungeon_rooms.has(target_left):
 			var target_doors: Dictionary = RunManager.dungeon_rooms[target_left].get("doors", {})
@@ -724,18 +796,20 @@ func _spawn_doors() -> void:
 				return_side = "branch"
 		_instantiate_door(left_door_pos, target_left, return_side, "< S" + str(target_left))
 	
-	if doors_dict.has("right"):
-		var target_right: int = doors_dict["right"]
+	if r_type == "BRANCH_RETURN":
+		var return_id: int = int(room_data.get("return_target_id", 0))
+		# Envia "branch" como arrival para o jogador nascer exatamente na porta de ramificação da sala de origem
+		_instantiate_door(right_door_pos, return_id, "branch", "RETORNO S" + str(return_id) + " >")
+	elif doors_dict.has("right"):
+		var target_right: int = int(doors_dict["right"])
 		_instantiate_door(right_door_pos, target_right, "left", "S" + str(target_right) + " >")
-	else:
-		# Ao final da segunda ramificação, cria a porta de atalho para a sala anterior à primeira ramificação
-		var shortcut_target: int = _get_second_branch_return_target()
-		if shortcut_target != -1 and not _is_starting_room():
-			_instantiate_door(right_door_pos, shortcut_target, "shortcut_return", "ATALHO S" + str(shortcut_target) + " >")
 	
 	if doors_dict.has("branch"):
-		var target_branch: int = doors_dict["branch"]
-		_instantiate_door(branch_door_pos, target_branch, "branch", "^ RAMO S" + str(target_branch))
+		var target_branch: int = int(doors_dict["branch"])
+		_instantiate_door(branch_door_pos, target_branch, "left", "^ RAMO S" + str(target_branch))
+		branch_door = spawned_doors.back()
+		if is_instance_valid(branch_door):
+			branch_door.set_locked(false)
 
 
 func _position_player_at_entry() -> void:
@@ -748,9 +822,10 @@ func _position_player_at_entry() -> void:
 		"right":
 			player.global_position = right_door_pos + Vector2(-36.0, -14.0)
 		"branch":
-			player.global_position = branch_door_pos + Vector2(0.0, -14.0)
-		"shortcut_return":
-			player.global_position = right_door_pos + Vector2(-36.0, -14.0)
+			if has_branch_spawned and room_data.get("doors", {}).has("branch"):
+				player.global_position = branch_door_pos + Vector2(0.0, -14.0)
+			else:
+				player.global_position = left_door_pos + Vector2(36.0, -14.0)
 		_:
 			player.global_position = left_door_pos + Vector2(36.0, -14.0)
 	
@@ -830,14 +905,24 @@ func _setup_room_camera() -> void:
 
 
 func _process(_delta: float) -> void:
+	if is_instance_valid(active_mini_boss) and is_instance_valid(mini_boss_hp_bar):
+		var curr_hp = active_mini_boss.get("hp")
+		if curr_hp != null:
+			mini_boss_hp_bar.value = float(curr_hp)
+	elif is_instance_valid(mini_boss_ui_layer):
+		mini_boss_ui_layer.queue_free()
+		mini_boss_ui_layer = null
+	
 	if not room_data.get("cleared", false):
 		var remaining_enemies: int = get_tree().get_nodes_in_group("enemies").size()
 		if remaining_enemies == 0:
 			room_data["cleared"] = true
-			RunManager.add_capsules(randi_range(8, 15))
-			for d in spawned_doors:
-				if is_instance_valid(d):
-					d.set_locked(false)
+			var is_branch: bool = _is_branched_room()
+			var reward: int = 25 if is_branch else randi_range(8, 15)
+			RunManager.add_capsules(reward)
+			if is_branch and is_instance_valid(player) and player.has_method("refill_healing_charges"):
+				player.refill_healing_charges()
+			_set_main_doors_locked(false)
 
 
 func _physics_process(_delta: float) -> void:
@@ -879,26 +964,56 @@ func _get_best_item_spawn_pos() -> Vector2:
 	return best_pos
 
 
+func _is_branched_room() -> bool:
+	var curr_id: int = RunManager.current_room_id
+	for r_id in RunManager.dungeon_rooms.keys():
+		var d: Dictionary = RunManager.dungeon_rooms[r_id].get("doors", {})
+		if int(d.get("branch", -1)) == curr_id:
+			return true
+	return false
+
+
 func _populate_room_contents() -> void:
 	var r_type: String = str(room_data.get("type", "COMBAT")).to_upper()
 	var center_pos: Vector2 = _get_best_item_spawn_pos()
+	var is_branch: bool = _is_branched_room()
 	
-	if _is_starting_room():
+	if _is_starting_room() or r_type == "BRANCH_RETURN":
 		room_data["cleared"] = true
-		for d in spawned_doors:
-			d.set_locked(false)
+		_set_main_doors_locked(false)
+		return
+	
+	# Se for uma sala ramificada (e não for BOSS principal), gera o Mini-Boss mutante + recompensa da sala
+	if is_branch and r_type != "BOSS":
+		if not room_data.get("cleared", false):
+			_spawn_branch_mini_boss()
+			_set_main_doors_locked(true)
+		else:
+			_set_main_doors_locked(false)
+		
+		if r_type == "TOME" and not room_data.get("item_taken", false):
+			var tome := PICKUP_SCENE.instantiate()
+			var tomes := ["tome_anatomia", "tome_fisiologia", "tome_farmacologia", "tome_clinica_geral"]
+			tome.item_type = tomes[RunManager.current_room_id % tomes.size()]
+			tome.position = center_pos
+			tome.tree_exited.connect(_mark_room_item_taken)
+			add_child(tome)
+		elif r_type == "KEY_ITEM" and not room_data.get("item_taken", false):
+			var key_item := PICKUP_SCENE.instantiate()
+			key_item.item_type = "key_amoxicilina"
+			key_item.position = center_pos
+			key_item.tree_exited.connect(_mark_room_item_taken)
+			add_child(key_item)
 		return
 	
 	match r_type:
 		"COMBAT":
 			if not room_data.get("cleared", false):
-				var count: int = clampi(enemy_spawn_points.size(), 3, 8)
+				var count: int = clampi(enemy_spawn_points.size(), 6, 14)
 				_spawn_random_enemies(count)
-				for d in spawned_doors:
-					d.set_locked(true)
+				_set_main_doors_locked(true)
 			else:
-				for d in spawned_doors:
-					d.set_locked(false)
+				_set_main_doors_locked(false)
 		
 		"TOME":
 			room_data["cleared"] = true
@@ -923,14 +1038,17 @@ func _populate_room_contents() -> void:
 			room_data["cleared"] = true
 			if not room_data.get("barrier_opened", false):
 				var barrier := BARRIER_SCENE.instantiate()
-				barrier.position = right_door_pos + Vector2(-45.0, -10.0)
+				var ceiling_y: float = 12.0
+				var floor_y: float = current_ground_y
+				var full_height: float = maxf(floor_y - ceiling_y, 80.0)
+				barrier.position = Vector2(right_door_pos.x - 115.0, ceiling_y + full_height * 0.5)
 				barrier.tree_exited.connect(_mark_room_barrier_opened)
 				add_child(barrier)
+				_stretch_mucus_barrier(barrier, full_height)
 		
 		"BOSS":
 			if not room_data.get("cleared", false):
-				for d in spawned_doors:
-					d.set_locked(true)
+				_set_main_doors_locked(true)
 				var boss := BOSS_SCENE.instantiate()
 				if boss.get_script() == null:
 					boss.set_script(load("res://scripts/resfriado_boss.gd"))
@@ -944,8 +1062,102 @@ func _populate_room_contents() -> void:
 		
 		_:
 			room_data["cleared"] = true
-			for d in spawned_doors:
-				d.set_locked(false)
+			_set_main_doors_locked(false)
+
+
+func _spawn_branch_mini_boss() -> void:
+	var idx: int = rng.randi_range(0, ENEMY_SCENES.size() - 1)
+	var kind: String = ENEMY_KINDS[idx]
+	var boss_enemy: CharacterBody2D = ENEMY_SCENES[idx].instantiate()
+	
+	var spawn_pos: Vector2 = _get_best_item_spawn_pos()
+	if spawn_pos.x < current_room_width * 0.45:
+		spawn_pos = Vector2(current_room_width * 0.65, current_ground_y - 26.0)
+	else:
+		spawn_pos.y -= 10.0
+	
+	boss_enemy.position = spawn_pos
+	
+	var scale_mult: float = 1.85
+	boss_enemy.scale = Vector2(scale_mult, scale_mult)
+	
+	var base_hp_val = boss_enemy.get("max_hp")
+	var boosted_hp: float = (float(base_hp_val) if base_hp_val != null else 40.0) * 4.5
+	boss_enemy.set("max_hp", boosted_hp)
+	boss_enemy.set("hp", boosted_hp)
+	
+	for dmg_prop in ["contact_damage", "ground_slam_damage", "projectile_damage", "attack_damage"]:
+		var val = boss_enemy.get(dmg_prop)
+		if val != null:
+			boss_enemy.set(dmg_prop, float(val) * 1.6)
+	
+	for spd_prop in ["move_speed", "chase_speed", "lunge_speed"]:
+		var spd = boss_enemy.get(spd_prop)
+		if spd != null:
+			boss_enemy.set(spd_prop, float(spd) * 1.15)
+	
+	add_child(boss_enemy)
+	_attach_rubber_hose_art(boss_enemy, kind)
+	_configure_character_physics(boss_enemy, false)
+	
+	boss_enemy.modulate = Color(1.18, 0.85, 0.85, 1.0)
+	
+	active_mini_boss = boss_enemy
+	_create_mini_boss_ui(kind.to_upper() + " ALFA (MUTAÇÃO)", boosted_hp)
+
+
+func _create_mini_boss_ui(title_text: String, max_boss_hp: float) -> void:
+	mini_boss_ui_layer = CanvasLayer.new()
+	add_child(mini_boss_ui_layer)
+	
+	var title := Label.new()
+	title.text = title_text
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 16)
+	title.add_theme_color_override("font_color", Color("#e6d6b8"))
+	title.scale = Vector2(0.5, 0.5)
+	title.position = Vector2(140, 236)
+	title.size = Vector2(400, 20)
+	mini_boss_ui_layer.add_child(title)
+	
+	mini_boss_hp_bar = ProgressBar.new()
+	mini_boss_hp_bar.show_percentage = false
+	mini_boss_hp_bar.max_value = max_boss_hp
+	mini_boss_hp_bar.value = max_boss_hp
+	mini_boss_hp_bar.position = Vector2(120, 248)
+	mini_boss_hp_bar.size = Vector2(240, 8)
+	
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("#1f1a17")
+	bg.border_width_left = 1
+	bg.border_width_top = 1
+	bg.border_width_right = 1
+	bg.border_width_bottom = 1
+	bg.border_color = Color("#d9c29c")
+	
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("#b5482a")
+	
+	mini_boss_hp_bar.add_theme_stylebox_override("background", bg)
+	mini_boss_hp_bar.add_theme_stylebox_override("fill", fill)
+	mini_boss_ui_layer.add_child(mini_boss_hp_bar)
+
+
+func _stretch_mucus_barrier(barrier: Node2D, target_height: float) -> void:
+	for child in barrier.get_children():
+		if child is CollisionShape2D and child.shape is RectangleShape2D:
+			var rect := child.shape.duplicate() as RectangleShape2D
+			rect.size.y = target_height
+			child.shape = rect
+			child.position.y = 0.0
+		elif child is ColorRect:
+			child.size.y = target_height
+			child.position.y = -target_height * 0.5
+		elif child is Sprite2D and child.texture:
+			var tex_h: float = child.texture.get_size().y
+			if tex_h > 0.0:
+				child.scale.y = target_height / tex_h
+				child.position.y = 0.0
 
 
 func _mark_room_item_taken() -> void:
@@ -1005,9 +1217,9 @@ func _create_vintage_film_overlay() -> void:
 
 func _on_boss_defeated() -> void:
 	room_data["cleared"] = true
-	for d in spawned_doors:
-		if is_instance_valid(d):
-			d.set_locked(false)
+	if is_instance_valid(player) and player.has_method("refill_healing_charges"):
+		player.refill_healing_charges()
+	_set_main_doors_locked(false)
 	_spawn_pharmacy_exit()
 
 

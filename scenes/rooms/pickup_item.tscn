@@ -1,20 +1,81 @@
 [gd_scene format=3 uid="uid://bd3hejq7wqquq"]
 
 [ext_resource type="Script" uid="uid://cqaxyp4c4gtls" path="res://scripts/pickup_item.gd" id="1_xoi41"]
+[ext_resource type="Shader" uid="uid://cc62loi0dugpm" path="res://assets/shaders/sprite_chroma_key.gdshader" id="2_bu4p1"]
+[ext_resource type="Texture2D" uid="uid://bnew5d3sei45f" path="res://assets/sprites/pharmacy_and_items_spritesheets.jpg" id="3_cx016"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
-size = Vector2(14, 14)
+size = Vector2(16, 16)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vk5bf"]
+shader = ExtResource("2_bu4p1")
+shader_parameter/key_color = Color(1, 0, 1, 1)
+shader_parameter/similarity = 0.490000023275
+shader_parameter/smoothness = 0.5
+shader_parameter/border_erosion = 0.0
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5v5gr"]
+atlas = ExtResource("3_cx016")
+region = Rect2(20, 1189, 350, 450)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4ygwh"]
+atlas = ExtResource("3_cx016")
+region = Rect2(356, 1189, 350, 450)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c1hq7"]
+atlas = ExtResource("3_cx016")
+region = Rect2(350, 1189, 350, 450)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_h43et"]
+atlas = ExtResource("3_cx016")
+region = Rect2(1050, 1189, 350, 450)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3jw5k"]
+atlas = ExtResource("3_cx016")
+region = Rect2(1671, 1189, 350, 450)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_ohtjd"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5v5gr")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4ygwh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_c1hq7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_h43et")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3jw5k")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 1.5
+}]
 
 [node name="PickupItem" type="Area2D" unique_id=2131094127]
 collision_layer = 0
 script = ExtResource("1_xoi41")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=241122346]
-position = Vector2(0, -7)
+position = Vector2(1, -8)
 shape = SubResource("RectangleShape2D_ohtjd")
 
 [node name="visual" type="ColorRect" parent="." unique_id=1686273179]
+visible = false
 offset_left = -6.0
 offset_top = -14.0
 offset_right = 6.0
 color = Color(0.8784314, 0.6627451, 0.42745098, 1)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1321578753]
+texture_filter = 2
+material = SubResource("ShaderMaterial_vk5bf")
+position = Vector2(1, -10.000001)
+scale = Vector2(0.07000001, 0.06444444)
+sprite_frames = SubResource("SpriteFrames_ohtjd")
+frame_progress = 0.031932037

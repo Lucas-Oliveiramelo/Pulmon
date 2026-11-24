@@ -10,7 +10,7 @@ var current_state: State = State.PATROL
 @export var contact_damage: float = 8.0
 @export var ground_slam_damage: float = 12.0
 @export var ground_slam_radius: float = 30.0
-@export var detection_range: float = 115.0
+@export var detection_range: float = 200.0
 @export var lunge_range: float = 95.0
 
 var hp: float = 45.0

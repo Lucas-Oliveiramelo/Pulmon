@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://dma0fltnqnrvo" path="res://assets/sprites/tossinho_spritesheet.jpg" id="3_pqp0b"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
-size = Vector2(29, 40.86)
+size = Vector2(29, 37.86)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_gpx5p"]
 shader = ExtResource("2_5kjtj")
@@ -165,7 +165,7 @@ script = ExtResource("1_lmfvv")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=227544309]
 texture_filter = 4
-position = Vector2(-2.5, 2.4299996)
+position = Vector2(-2.5, 3.9299996)
 shape = SubResource("RectangleShape2D_ohtjd")
 
 [node name="MouthMarker" type="Marker2D" parent="." unique_id=2144906007]
@@ -179,9 +179,9 @@ offset_right = 8.0
 color = Color(0.56078434, 0.7254902, 0.5882353, 1)
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1002964961]
-texture_filter = 4
+texture_filter = 2
 material = SubResource("ShaderMaterial_gpx5p")
-position = Vector2(1.6999993, -2.3982496)
+position = Vector2(-2, 0)
 scale = Vector2(0.120625004, 0.09076365)
 sprite_frames = SubResource("SpriteFrames_ohtjd")
 animation = &"puffing"

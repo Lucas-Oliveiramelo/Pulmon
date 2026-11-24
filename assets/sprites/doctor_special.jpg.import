@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dypqad2d5a01g"
-path="res://.godot/imported/hud_and_vfx_spritesheet.jpeg-6947115978972a36aefe1c0f63e13f19.ctex"
+uid="uid://bif63a6llju5d"
+path="res://.godot/imported/doctor_special.jpg-293acb798dec300cd34a1c7f811834f1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/hud_and_vfx_spritesheet.jpeg"
-dest_files=["res://.godot/imported/hud_and_vfx_spritesheet.jpeg-6947115978972a36aefe1c0f63e13f19.ctex"]
+source_file="res://assets/sprites/doctor_special.jpg"
+dest_files=["res://.godot/imported/doctor_special.jpg-293acb798dec300cd34a1c7f811834f1.ctex"]
 
 [params]
 
