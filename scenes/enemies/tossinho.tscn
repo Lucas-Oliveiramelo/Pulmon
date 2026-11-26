@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dmbka08cffaph"]
 
-[ext_resource type="Script" uid="uid://cqwvxtg1f3r5q" path="res://scripts/tossinho.gd" id="1_lmfvv"]
+[ext_resource type="Script" uid="uid://cqwvxtg1f3r5q" path="res://scripts/enemies/tossinho.gd" id="1_lmfvv"]
 [ext_resource type="Shader" uid="uid://cc62loi0dugpm" path="res://assets/shaders/sprite_chroma_key.gdshader" id="2_5kjtj"]
 [ext_resource type="Texture2D" uid="uid://dma0fltnqnrvo" path="res://assets/sprites/tossinho_spritesheet.jpg" id="3_pqp0b"]
 

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://cqaxyp4c4gtls" path="res://scripts/pickup_item.gd" id="1_xoi41"]
 [ext_resource type="Shader" uid="uid://cc62loi0dugpm" path="res://assets/shaders/sprite_chroma_key.gdshader" id="2_bu4p1"]
-[ext_resource type="Texture2D" uid="uid://bnew5d3sei45f" path="res://assets/sprites/pharmacy_and_items_spritesheets.jpg" id="3_cx016"]
+[ext_resource type="Texture2D" uid="uid://dvlwns38ohe8g" path="res://assets/sprites/pharmacy_and_items_spritesheets.jpg" id="3_cx016"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
 size = Vector2(16, 16)

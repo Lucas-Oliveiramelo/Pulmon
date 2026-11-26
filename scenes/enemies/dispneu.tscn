@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bigy6m4qh3351"]
 
-[ext_resource type="Script" uid="uid://c14q4w8ogjykc" path="res://scripts/dispneu.gd" id="1_orn2c"]
+[ext_resource type="Script" uid="uid://c14q4w8ogjykc" path="res://scripts/enemies/dispneu.gd" id="1_orn2c"]
 [ext_resource type="Shader" uid="uid://cc62loi0dugpm" path="res://assets/shaders/sprite_chroma_key.gdshader" id="2_cbqpo"]
 [ext_resource type="Texture2D" uid="uid://c2cy5espyc4x8" path="res://assets/sprites/dispneu_spritesheet.jpg" id="3_cbqpo"]
 

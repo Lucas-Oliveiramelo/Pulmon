@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://b1b50s7ms1d2u"]
 
-[ext_resource type="Script" uid="uid://xlrnfqaofj8y" path="res://scripts/catarrento.gd" id="1_dk2da"]
+[ext_resource type="Script" uid="uid://xlrnfqaofj8y" path="res://scripts/enemies/catarrento.gd" id="1_dk2da"]
 [ext_resource type="Shader" uid="uid://cc62loi0dugpm" path="res://assets/shaders/sprite_chroma_key.gdshader" id="2_c844l"]
 [ext_resource type="Texture2D" uid="uid://bqjutomx0k47q" path="res://assets/sprites/catarrento_spritesheet.jpg" id="3_a326j"]
 

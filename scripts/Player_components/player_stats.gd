@@ -9,12 +9,12 @@ extends Node
 @export var max_special: float = 100.0
 
 @export_group("Fôlego e Exaustão")
-@export var breath_regen_rate: float = 35.0
-@export var breath_regen_delay: float = 0.6
+@export var breath_regen_rate: float = 45.0
+@export var breath_regen_delay: float = 0.4
 @export var exhaustion_duration: float = 1.5
 @export var exhaustion_speed_multiplier: float = 0.5
 
-const COST_DASH: float = 20.0
+const COST_DASH: float = 10.0
 const COST_HEAVY_ATTACK: float = 15.0
 const COST_LIGHT_ATTACK: float = 8.0
 const COST_JUMP: float = 10.0

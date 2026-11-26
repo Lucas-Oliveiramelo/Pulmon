@@ -3,7 +3,7 @@ extends CharacterBody2D
 enum State { IDLE, INHALE, SHOOT, HURT, DEAD }
 var current_state: State = State.IDLE
 
-@export var max_hp: float = 40.0
+@export var max_hp: float = 35.0
 @export var contact_damage: float = 12.0
 @export var projectile_damage: float = 14.0
 @export var projectile_speed: float = 230.0

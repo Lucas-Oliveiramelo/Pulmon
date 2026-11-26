@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://kjgku1o2xeuc"]
 
-[ext_resource type="Script" uid="uid://blny6ylcvsi36" path="res://scripts/resfriado_boss.gd" id="1_axow2"]
+[ext_resource type="Script" uid="uid://blny6ylcvsi36" path="res://scripts/enemies/resfriado_boss.gd" id="1_axow2"]
 [ext_resource type="Texture2D" uid="uid://b0qbo2cj8bg38" path="res://assets/sprites/boss_resfriado_spritesheet.jpg" id="2_1qp3r"]
 [ext_resource type="Shader" uid="uid://cc62loi0dugpm" path="res://assets/shaders/sprite_chroma_key.gdshader" id="2_dh4f1"]
 

@@ -2,7 +2,7 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bnew5d3sei45f"
+uid="uid://dvlwns38ohe8g"
 path="res://.godot/imported/pharmacy_and_items_spritesheets.jpg-f8b05b4edfb033266fcca2cf7b677503.ctex"
 metadata={
 "vram_texture": false
@@ -23,8 +23,8 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
-mipmaps/limit=13
+mipmaps/generate=false
+mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
 process/channel_remap/red=0

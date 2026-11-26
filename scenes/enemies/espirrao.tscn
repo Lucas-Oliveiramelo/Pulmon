@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://b860n8jdp8ynl"]
 
-[ext_resource type="Script" uid="uid://d3aj12cf074en" path="res://scripts/espirrao.gd" id="1_qk0fa"]
+[ext_resource type="Script" uid="uid://d3aj12cf074en" path="res://scripts/enemies/espirrao.gd" id="1_qk0fa"]
 [ext_resource type="Shader" uid="uid://cc62loi0dugpm" path="res://assets/shaders/sprite_chroma_key.gdshader" id="2_2663t"]
 [ext_resource type="Texture2D" uid="uid://6qb0kwrlaohu" path="res://assets/sprites/espirrao_dispneu_spritesheet.jpg" id="3_uirrk"]
 [ext_resource type="Texture2D" uid="uid://cktnq7nnxcg6c" path="res://assets/sprites/espirrao_dispneu_spritesheet ataque 3.jpg" id="4_hha1x"]

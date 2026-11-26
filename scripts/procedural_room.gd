@@ -104,6 +104,8 @@ func _ready() -> void:
 	if RunManager.dungeon_rooms.is_empty():
 		RunManager.start_new_run()
 	
+	_ensure_compact_dungeon_layout()
+	
 	if not RunManager.dungeon_rooms.has(RunManager.current_room_id):
 		RunManager.current_room_id = 0
 	
@@ -121,6 +123,52 @@ func _ready() -> void:
 	_populate_room_contents()
 	_create_room_header_ui()
 	_create_vintage_film_overlay()
+
+
+func _ensure_compact_dungeon_layout() -> void:
+	# Evita recriar o mapa ao trocar de sala dentro da mesma run
+	if RunManager.dungeon_rooms.has(0) and RunManager.dungeon_rooms[0].get("compact_layout", false):
+		return
+	
+	var compact_rooms: Dictionary = {
+		0: {
+			"type": "START",
+			"cleared": true,
+			"compact_layout": true,
+			"doors": {"right": 1}
+		},
+		1: {
+			"type": "COMBAT",
+			"cleared": false,
+			"doors": {"left": 0, "right": 2}
+		},
+		2: {
+			"type": "COMBAT",
+			"cleared": false,
+			"doors": {"left": 1, "right": 3, "branch": 5}
+		},
+		3: {
+			"type": "GATE",
+			"cleared": true,
+			"barrier_opened": false,
+			"doors": {"left": 2, "right": 4}
+		},
+		4: {
+			"type": "BOSS",
+			"cleared": false,
+			"doors": {"left": 3}
+		},
+		5: {
+			"type": "KEY_ITEM",
+			"cleared": false,
+			"item_taken": false,
+			"doors": {"left": 2}
+		}
+	}
+	
+	RunManager.dungeon_rooms.clear()
+	for room_id in compact_rooms.keys():
+		RunManager.dungeon_rooms[room_id] = compact_rooms[room_id]
 
 
 # ==============================================================================
@@ -242,7 +290,7 @@ func _ensure_end_of_branch_return_room() -> void:
 		doors_dict["right"] = new_room_id
 		room_data["doors"] = doors_dict
 		
-		# Retorna diretamente para a sala que abriu a ramificação (ex: Sala 5)
+		# Retorna diretamente para a sala que abriu a ramificação (ex: Sala 2)
 		RunManager.dungeon_rooms[new_room_id] = {
 			"type": "BRANCH_RETURN",
 			"cleared": true,

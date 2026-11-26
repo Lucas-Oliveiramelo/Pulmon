@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bpofqtkrbkg03"]
 
-[ext_resource type="Script" uid="uid://cwhm8tx08mdr5" path="res://scripts/febrao.gd" id="1_dygvg"]
+[ext_resource type="Script" uid="uid://cwhm8tx08mdr5" path="res://scripts/enemies/febrao.gd" id="1_dygvg"]
 [ext_resource type="Shader" uid="uid://cc62loi0dugpm" path="res://assets/shaders/sprite_chroma_key.gdshader" id="2_rtyru"]
 [ext_resource type="Texture2D" uid="uid://u51tm1j8847t" path="res://assets/sprites/febrao_spritesheet.jpg" id="3_83y1c"]
 [ext_resource type="Texture2D" uid="uid://4kalxnuyodxo" path="res://assets/sprites/febrao_spritesheet ataque 3.jpg" id="4_sf8tq"]
