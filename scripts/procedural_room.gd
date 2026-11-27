@@ -965,12 +965,15 @@ func _process(_delta: float) -> void:
 		var remaining_enemies: int = get_tree().get_nodes_in_group("enemies").size()
 		if remaining_enemies == 0:
 			room_data["cleared"] = true
+			RunManager.rooms_cleared_in_run += 1
 			var is_branch: bool = _is_branched_room()
-			var reward: int = 25 if is_branch else randi_range(8, 15)
+			var base_reward: int = RunManager.get_room_capsule_reward()
+			var reward: int = int(round(float(base_reward) * 2.0)) if is_branch else base_reward
 			RunManager.add_capsules(reward)
 			if is_branch and is_instance_valid(player) and player.has_method("refill_healing_charges"):
 				player.refill_healing_charges()
 			_set_main_doors_locked(false)
+			
 
 
 func _physics_process(_delta: float) -> void:
@@ -1102,6 +1105,9 @@ func _populate_room_contents() -> void:
 					boss.set_script(load("res://scripts/resfriado_boss.gd"))
 				boss.position = Vector2(current_room_width * 0.72, current_ground_y - 10.0)
 				boss.boss_defeated.connect(_on_boss_defeated)
+				boss.position = Vector2(current_room_width * 0.72, current_ground_y - 10.0)
+				_apply_enemy_balance_scaling(boss)
+				boss.boss_defeated.connect(_on_boss_defeated)
 				add_child(boss)
 				_attach_rubber_hose_art(boss, "boss")
 				_configure_character_physics(boss, false)
@@ -1129,20 +1135,19 @@ func _spawn_branch_mini_boss() -> void:
 	var scale_mult: float = 1.85
 	boss_enemy.scale = Vector2(scale_mult, scale_mult)
 	
-	var base_hp_val = boss_enemy.get("max_hp")
-	var boosted_hp: float = (float(base_hp_val) if base_hp_val != null else 40.0) * 4.5
-	boss_enemy.set("max_hp", boosted_hp)
-	boss_enemy.set("hp", boosted_hp)
-	
-	for dmg_prop in ["contact_damage", "ground_slam_damage", "projectile_damage", "attack_damage"]:
-		var val = boss_enemy.get(dmg_prop)
-		if val != null:
-			boss_enemy.set(dmg_prop, float(val) * 1.6)
+	_apply_enemy_balance_scaling(boss_enemy, 4.5, 1.6)
+	var boosted_hp: float = float(boss_enemy.get("max_hp")) if boss_enemy.get("max_hp") != null else 180.0
 	
 	for spd_prop in ["move_speed", "chase_speed", "lunge_speed"]:
 		var spd = boss_enemy.get(spd_prop)
 		if spd != null:
 			boss_enemy.set(spd_prop, float(spd) * 1.15)
+	
+	for spd_prop in ["move_speed", "chase_speed", "lunge_speed"]:
+		var spd = boss_enemy.get(spd_prop)
+		if spd != null:
+			boss_enemy.set(spd_prop, float(spd) * 1.15)
+			
 	
 	add_child(boss_enemy)
 	_attach_rubber_hose_art(boss_enemy, kind)
@@ -1214,6 +1219,21 @@ func _mark_room_item_taken() -> void:
 
 func _mark_room_barrier_opened() -> void:
 	room_data["barrier_opened"] = true
+	
+func _apply_enemy_balance_scaling(enemy: Node, extra_hp_mult: float = 1.0, extra_dmg_mult: float = 1.0) -> void:
+	var hp_mult: float = RunManager.get_enemy_hp_multiplier() * extra_hp_mult
+	var dmg_mult: float = RunManager.get_enemy_damage_multiplier() * extra_dmg_mult
+	
+	var base_hp = enemy.get("max_hp")
+	if base_hp != null:
+		var scaled_hp: float = round(float(base_hp) * hp_mult)
+		enemy.set("max_hp", scaled_hp)
+		enemy.set("hp", scaled_hp)
+	
+	for dmg_prop in ["contact_damage", "ground_slam_damage", "projectile_damage", "attack_damage"]:
+		var val = enemy.get(dmg_prop)
+		if val != null:
+			enemy.set(dmg_prop, float(val) * dmg_mult)
 
 
 func _spawn_random_enemies(count: int) -> void:
@@ -1229,6 +1249,7 @@ func _spawn_random_enemies(count: int) -> void:
 		var enemy_scene: PackedScene = ENEMY_SCENES[idx]
 		var enemy := enemy_scene.instantiate()
 		enemy.position = available_points[i]
+		_apply_enemy_balance_scaling(enemy)
 		add_child(enemy)
 		_attach_rubber_hose_art(enemy, ENEMY_KINDS[idx])
 		_configure_character_physics(enemy, false)
@@ -1237,7 +1258,7 @@ func _spawn_random_enemies(count: int) -> void:
 func _create_room_header_ui() -> void:
 	room_banner = Label.new()
 	var r_type: String = str(room_data.get("type", "COMBAT"))
-	room_banner.text = "ZONA 1 - SALA %d [%s] | SEED: %d" % [RunManager.current_room_id, r_type, active_seed]
+	room_banner.text = "ZONA %d - SALA %d [%s] | SEED: %d" % [RunManager.current_zone, RunManager.current_room_id, r_type, active_seed]
 	room_banner.add_theme_font_size_override("font_size", 16)
 	room_banner.add_theme_color_override("font_color", Color("#d9c29c"))
 	room_banner.scale = Vector2(0.5, 0.5)

@@ -34,6 +34,7 @@ var spawn_entry_side: String = "center" # "left", "right" ou "center"
 
 func _ready() -> void:
 	start_new_run()
+	load_progress()
 
 
 func start_new_run(custom_seed: int = 0) -> void:
@@ -178,3 +179,133 @@ func apply_tome(tome_type: String) -> void:
 	var player: Node = get_tree().get_first_node_in_group("player")
 	if player and player.has_method("refresh_stats_from_run_manager"):
 		player.refresh_stats_from_run_manager(true)
+		
+		
+const SAVE_PATH := "user://pulmon_save.json"
+
+# ==========================================================
+# TABELA CENTRAL DE BALANCEAMENTO
+# ==========================================================
+const BALANCE := {
+	"enemy_hp_per_zone": 0.35,        # +35% HP por zona
+	"enemy_hp_per_room": 0.04,        # +4% HP por sala avançada na zona
+	"enemy_dmg_per_zone": 0.25,       # +25% Dano por zona
+	"base_capsule_min": 8,
+	"base_capsule_max": 15,
+	"capsule_bonus_per_zone": 6,
+	"pharmacy_inflation_per_zone": 0.20, # +20% no preço por zona
+	"meta_capsule_retention": 0.25    # 25% das cápsulas da run vão para o banco permanente ao morrer
+}
+
+# Progressão da Run Atual
+var current_zone: int = 1
+var rooms_cleared_in_run: int = 0
+
+# Meta-Progressão Permanente (salva em disco)
+var meta_data: Dictionary = {
+	"total_runs": 0,
+	"victories": 0,
+	"best_zone": 1,
+	"banked_capsules": 0,
+	"upgrades": {
+		"vitality_lv": 0,   # +10 HP máx por nível
+		"lungs_lv": 0,      # +10 Fôlego máx por nível
+		"scalpel_lv": 0     # +8% Dano base por nível
+	}
+}
+
+
+
+
+# ==========================================================
+# CURVAS DE DIFICULDADE E ECONOMIA
+# ==========================================================
+func get_enemy_hp_multiplier() -> float:
+	var zone_scale := 1.0 + float(current_zone - 1) * BALANCE["enemy_hp_per_zone"]
+	var room_scale := 1.0 + float(rooms_cleared_in_run) * BALANCE["enemy_hp_per_room"]
+	return zone_scale * room_scale
+
+
+func get_enemy_damage_multiplier() -> float:
+	return 1.0 + float(current_zone - 1) * BALANCE["enemy_dmg_per_zone"]
+
+
+func get_room_capsule_reward() -> int:
+	var z_bonus: int = (current_zone - 1) * int(BALANCE["capsule_bonus_per_zone"])
+	var min_c: int = int(BALANCE["base_capsule_min"]) + z_bonus
+	var max_c: int = int(BALANCE["base_capsule_max"]) + z_bonus
+	return randi_range(min_c, max_c)
+
+
+func get_pharmacy_price(base_price: int) -> int:
+	var mult := 1.0 + float(current_zone - 1) * BALANCE["pharmacy_inflation_per_zone"]
+	return int(round(float(base_price) * mult))
+
+
+# Bônus permanentes aplicados ao Player no início da run
+func get_meta_bonus_hp() -> float:
+	return float(meta_data["upgrades"].get("vitality_lv", 0)) * 10.0
+
+
+func get_meta_bonus_breath() -> float:
+	return float(meta_data["upgrades"].get("lungs_lv", 0)) * 10.0
+
+
+func get_meta_damage_multiplier() -> float:
+	return 1.0 + float(meta_data["upgrades"].get("scalpel_lv", 0)) * 0.08
+
+
+# ==========================================================
+# REGISTRO DE FIM DE RUN E SALVAMENTO EM DISCO
+# ==========================================================
+func record_run_end(victory: bool) -> void:
+	meta_data["total_runs"] = int(meta_data.get("total_runs", 0)) + 1
+	if victory:
+		meta_data["victories"] = int(meta_data.get("victories", 0)) + 1
+	if current_zone > int(meta_data.get("best_zone", 1)):
+		meta_data["best_zone"] = current_zone
+	
+	# Converte parte das cápsulas da run em cápsulas permanentes (100% na vitória, 25% na derrota)
+	var current_caps: int = get("capsules") if get("capsules") != null else 0
+	var retention: float = 1.0 if victory else float(BALANCE["meta_capsule_retention"])
+	var banked_gain: int = int(floor(float(current_caps) * retention))
+	meta_data["banked_capsules"] = int(meta_data.get("banked_capsules", 0)) + banked_gain
+	
+	save_progress()
+
+
+func buy_meta_upgrade(upgrade_key: String, cost: int) -> bool:
+	var banked: int = int(meta_data.get("banked_capsules", 0))
+	if banked < cost:
+		return false
+	if not meta_data["upgrades"].has(upgrade_key):
+		return false
+	meta_data["banked_capsules"] = banked - cost
+	meta_data["upgrades"][upgrade_key] = int(meta_data["upgrades"][upgrade_key]) + 1
+	save_progress()
+	return true
+
+
+func save_progress() -> void:
+	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(meta_data, "\t"))
+		file.close()
+
+
+func load_progress() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if not file:
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	file.close()
+	if parsed is Dictionary:
+		for key in parsed.keys():
+			if key == "upgrades" and parsed[key] is Dictionary:
+				for u_key in parsed[key].keys():
+					meta_data["upgrades"][u_key] = parsed[key][u_key]
+			else:
+				meta_data[key] = parsed[key]
+		

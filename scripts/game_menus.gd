@@ -101,6 +101,7 @@ func _is_on_title_screen() -> bool:
 func _on_player_hp_changed(current: float, _maximum: float) -> void:
 	if current <= 0.0 and current_state == MenuState.NONE:
 		show_game_over()
+		RunManager.record_run_end(false)
 
 
 func _build_overlay() -> void:
@@ -242,6 +243,7 @@ func show_game_over() -> void:
 
 
 func show_victory() -> void:
+	RunManager.record_run_end(true)
 	current_state = MenuState.VICTORY
 	get_tree().paused = true
 	visible = true
