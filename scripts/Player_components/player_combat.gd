@@ -124,6 +124,7 @@ func check_special_input() -> bool:
 
 ## Inicia o ataque especial: restaura o fôlego, limpa debuffs e configura antecipação antes do impacto.
 func trigger_special_attack() -> void:
+	AudioManager.play_sfx("special", -1.0)
 	var input_axis: float = player.movement.get_horizontal_input()
 	if input_axis != 0.0:
 		player.facing_direction = 1 if input_axis > 0.0 else -1
@@ -177,6 +178,7 @@ func check_attack_input() -> bool:
 
 ## Inicia o próximo golpe do combo leve de 3 etapas, definindo dano, duração e janela de impacto.
 func start_light_combo_attack() -> void:
+	AudioManager.play_sfx("attack_light", -4.0)
 	player.stats.consume_breath(player.stats.COST_LIGHT_ATTACK)
 	is_heavy_attacking = false
 	is_special_attacking = false
@@ -218,6 +220,7 @@ func start_light_combo_attack() -> void:
 
 ## Inicia o ataque forte com maior antecipação, avanço no chão e dano elevado.
 func start_heavy_attack() -> void:
+	AudioManager.play_sfx("attack_heavy", -2.0)
 	player.stats.consume_breath(player.stats.COST_HEAVY_ATTACK)
 	is_heavy_attacking = true
 	is_special_attacking = false

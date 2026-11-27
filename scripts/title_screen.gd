@@ -20,6 +20,9 @@ var title_label: Label
 var btn_play: Button
 var btn_clinic: Button
 var btn_quit: Button
+var btn_options: Button
+
+
 
 # Modal do Consultório
 var clinic_overlay: Control
@@ -41,7 +44,10 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	var vp := get_viewport()
+	if GameMenus.is_menu_open():
+		return
 	if not vp:
+		
 		return
 	
 	# Confirmação universal com botão A do controle
@@ -66,6 +72,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if GameMenus.is_menu_open():
+		return
 	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down"):
 		var vp := get_viewport()
 		if vp and vp.gui_get_focus_owner() == null:
@@ -166,24 +174,33 @@ func _build_title_ui() -> void:
 	vbox.set_anchors_preset(Control.PRESET_CENTER)
 	vbox.offset_left = -78.0
 	vbox.offset_right = 78.0
-	vbox.offset_top = 10.0
-	vbox.offset_bottom = 104.0
-	vbox.add_theme_constant_override("separation", 6)
+	vbox.offset_top = 4.0
+	vbox.offset_bottom = 110.0
+	vbox.add_theme_constant_override("separation", 5)
 	add_child(vbox)
 	
-	btn_play = _make_vintage_button("INICIAR PLANTÃO")
+	btn_play = _make_vintage_button("INICIAR PLANTÃO", Vector2(156, 22), 10)
 	btn_play.pressed.connect(_on_start_pressed)
 	vbox.add_child(btn_play)
 	
-	btn_clinic = _make_vintage_button("CONSULTÓRIO")
+	btn_clinic = _make_vintage_button("CONSULTÓRIO", Vector2(156, 22), 10)
 	btn_clinic.pressed.connect(_open_clinic)
 	vbox.add_child(btn_clinic)
 	
-	btn_quit = _make_vintage_button("SAIR")
+	btn_options = _make_vintage_button("OPÇÕES", Vector2(156, 22), 10)
+	btn_options.pressed.connect(func() -> void:
+		GameMenus.show_options(false, func() -> void:
+			if is_instance_valid(btn_options):
+				btn_options.grab_focus()
+		)
+	)
+	vbox.add_child(btn_options)
+	
+	btn_quit = _make_vintage_button("SAIR", Vector2(156, 22), 10)
 	btn_quit.pressed.connect(func() -> void: get_tree().quit())
 	vbox.add_child(btn_quit)
 	
-	_wire_focus_loop([btn_play, btn_clinic, btn_quit])
+	_wire_focus_loop([btn_play, btn_clinic, btn_options, btn_quit])
 	
 	var hint := Label.new()
 	hint.text = "[A] CONFIRMAR"

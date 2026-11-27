@@ -3,7 +3,7 @@ extends CanvasLayer
 const TITLE_SCENE_PATH := "res://scenes/ui/title_screen.tscn"
 const FIRST_ROOM_PATH := "res://scenes/rooms/procedural_room.tscn"
 
-enum MenuState { NONE, PAUSE, GAME_OVER, VICTORY }
+enum MenuState { NONE, PAUSE, OPTIONS, GAME_OVER, VICTORY }
 
 var current_state: MenuState = MenuState.NONE
 var root_control: Control
@@ -14,12 +14,24 @@ var buttons_box: VBoxContainer
 var connected_player: Node = null
 var first_button: Button = null
 
+# Controle de retorno e referências do Menu de Opções
+var options_return_to_pause: bool = false
+var options_close_callback: Callable = Callable()
+var btn_opt_master: Button = null
+var btn_opt_music: Button = null
+var btn_opt_sfx: Button = null
+var btn_opt_fullscreen: Button = null
+
 
 func _ready() -> void:
 	layer = 40
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_overlay()
 	visible = false
+
+
+func is_menu_open() -> bool:
+	return current_state != MenuState.NONE
 
 
 func _process(_delta: float) -> void:
@@ -30,14 +42,35 @@ func _process(_delta: float) -> void:
 				connected_player = players[0]
 				if connected_player.has_signal("hp_changed") and not connected_player.hp_changed.is_connected(_on_player_hp_changed):
 					connected_player.hp_changed.connect(_on_player_hp_changed)
-					
+
+
 func _input(event: InputEvent) -> void:
-	if current_state == MenuState.NONE or _is_on_title_screen():
+	if current_state == MenuState.NONE:
 		return
-	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A:
-		var vp := get_viewport()
-		if not vp:
+	
+	var vp := get_viewport()
+	if not vp:
+		return
+	
+	# Controles específicos da tela de Opções (Esquerda/Direita ajustam, B/ESC volta)
+	if current_state == MenuState.OPTIONS:
+		var pressed_b: bool = event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B
+		if pressed_b or event.is_action_pressed("ui_cancel"):
+			vp.set_input_as_handled()
+			_close_options()
 			return
+		
+		if event.is_action_pressed("ui_left"):
+			if _adjust_focused_option(-0.1):
+				vp.set_input_as_handled()
+				return
+		elif event.is_action_pressed("ui_right"):
+			if _adjust_focused_option(0.1):
+				vp.set_input_as_handled()
+				return
+	
+	# Confirmação universal com botão A do controle
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A:
 		var focused := vp.gui_get_focus_owner()
 		if not (focused is Button) and is_instance_valid(first_button):
 			first_button.grab_focus()
@@ -48,49 +81,62 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if current_state == MenuState.OPTIONS:
+		if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down"):
+			var vp_opt := get_viewport()
+			if vp_opt and vp_opt.gui_get_focus_owner() == null and is_instance_valid(first_button):
+				first_button.grab_focus()
+				vp_opt.set_input_as_handled()
+		return
+	
 	if _is_on_title_screen():
 		return
 	
 	# Atalhos diretos do controle (Start, B e X)
 	if event is InputEventJoypadButton and event.pressed:
+		var vp := get_viewport()
 		match event.button_index:
 			JOY_BUTTON_START:
 				if current_state == MenuState.NONE:
 					show_pause()
-					get_viewport().set_input_as_handled()
+					if vp:
+						vp.set_input_as_handled()
 					return
 				elif current_state == MenuState.PAUSE:
 					close_menus()
-					get_viewport().set_input_as_handled()
+					if vp:
+						vp.set_input_as_handled()
 					return
 			JOY_BUTTON_B:
 				if current_state == MenuState.PAUSE:
 					close_menus()
-					get_viewport().set_input_as_handled()
+					if vp:
+						vp.set_input_as_handled()
 					return
 			JOY_BUTTON_X:
 				if current_state != MenuState.NONE:
-					var vp := get_viewport()
 					if vp:
 						vp.set_input_as_handled()
 					_restart_run()
 					return
 	
-	# Teclado (ESC) continua funcionando para abrir/fechar pausa
 	if event.is_action_pressed("ui_cancel"):
+		var vp := get_viewport()
 		if current_state == MenuState.NONE:
 			show_pause()
-			get_viewport().set_input_as_handled()
+			if vp:
+				vp.set_input_as_handled()
 		elif current_state == MenuState.PAUSE:
 			close_menus()
-			get_viewport().set_input_as_handled()
+			if vp:
+				vp.set_input_as_handled()
 		return
 	
-	# Recupera foco no primeiro botão se o jogador usar o direcional sem foco ativo
 	if current_state != MenuState.NONE and (event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down")):
-		if get_viewport().gui_get_focus_owner() == null and is_instance_valid(first_button):
+		var vp := get_viewport()
+		if vp and vp.gui_get_focus_owner() == null and is_instance_valid(first_button):
 			first_button.grab_focus()
-			get_viewport().set_input_as_handled()
+			vp.set_input_as_handled()
 
 
 func _is_on_title_screen() -> bool:
@@ -101,7 +147,6 @@ func _is_on_title_screen() -> bool:
 func _on_player_hp_changed(current: float, _maximum: float) -> void:
 	if current <= 0.0 and current_state == MenuState.NONE:
 		show_game_over()
-		RunManager.record_run_end(false)
 
 
 func _build_overlay() -> void:
@@ -111,15 +156,15 @@ func _build_overlay() -> void:
 	
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.08, 0.06, 0.05, 0.78)
+	dim.color = Color(0.08, 0.06, 0.05, 0.80)
 	root_control.add_child(dim)
 	
 	var card := PanelContainer.new()
 	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -120.0
-	card.offset_right = 120.0
-	card.offset_top = -86.0
-	card.offset_bottom = 86.0
+	card.offset_left = -145.0
+	card.offset_right = 145.0
+	card.offset_top = -100.0
+	card.offset_bottom = 100.0
 	
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color("#241b16")
@@ -138,12 +183,12 @@ func _build_overlay() -> void:
 	
 	var vbox := VBoxContainer.new()
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 6)
+	vbox.add_theme_constant_override("separation", 5)
 	margin.add_child(vbox)
 	
 	title_lbl = Label.new()
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_lbl.add_theme_font_size_override("font_size", 16)
+	title_lbl.add_theme_font_size_override("font_size", 15)
 	title_lbl.add_theme_color_override("font_color", Color("#eadbc0"))
 	title_lbl.add_theme_color_override("font_outline_color", Color("#0f0b09"))
 	title_lbl.add_theme_constant_override("outline_size", 3)
@@ -156,7 +201,7 @@ func _build_overlay() -> void:
 	vbox.add_child(subtitle_lbl)
 	
 	buttons_box = VBoxContainer.new()
-	buttons_box.add_theme_constant_override("separation", 5)
+	buttons_box.add_theme_constant_override("separation", 4)
 	vbox.add_child(buttons_box)
 	
 	hint_lbl = Label.new()
@@ -168,15 +213,19 @@ func _build_overlay() -> void:
 
 func _clear_buttons() -> void:
 	first_button = null
+	btn_opt_master = null
+	btn_opt_music = null
+	btn_opt_sfx = null
+	btn_opt_fullscreen = null
 	for c in buttons_box.get_children():
 		c.queue_free()
 
 
-func _add_menu_button(text: String, callback: Callable) -> Button:
+func _add_menu_button(text: String, callback: Callable, font_sz: int = 9) -> Button:
 	var btn := Button.new()
 	btn.text = text
-	btn.custom_minimum_size = Vector2(140, 22)
-	btn.add_theme_font_size_override("font_size", 10)
+	btn.custom_minimum_size = Vector2(210, 21)
+	btn.add_theme_font_size_override("font_size", font_sz)
 	btn.add_theme_color_override("font_color", Color("#eadbc0"))
 	btn.add_theme_color_override("font_hover_color", Color("#1c1511"))
 	btn.add_theme_color_override("font_focus_color", Color("#1c1511"))
@@ -206,7 +255,7 @@ func _wire_focus_loop(btns: Array[Button]) -> void:
 	if btns.is_empty():
 		return
 	first_button = btns[0]
-	var count := btns.size()
+	var count: int = btns.size()
 	for i in range(count):
 		var prev_btn := btns[(i - 1 + count) % count]
 		var next_btn := btns[(i + 1) % count]
@@ -215,6 +264,9 @@ func _wire_focus_loop(btns: Array[Button]) -> void:
 	first_button.grab_focus()
 
 
+# ==========================================================
+# TELAS: PAUSA, OPÇÕES, GAME OVER E VITÓRIA
+# ==========================================================
 func show_pause() -> void:
 	current_state = MenuState.PAUSE
 	get_tree().paused = true
@@ -224,15 +276,105 @@ func show_pause() -> void:
 	hint_lbl.text = "[A] OK  •  [B/START] VOLTAR  •  [X] REINICIAR"
 	_clear_buttons()
 	var b1 := _add_menu_button("CONTINUAR", close_menus)
-	var b2 := _add_menu_button("REINICIAR RUN", _restart_run)
-	var b3 := _add_menu_button("MENU PRINCIPAL", _go_to_title)
-	_wire_focus_loop([b1, b2, b3])
+	var b2 := _add_menu_button("OPÇÕES", func() -> void: show_options(true))
+	var b3 := _add_menu_button("REINICIAR RUN", _restart_run)
+	var b4 := _add_menu_button("MENU PRINCIPAL", _go_to_title)
+	_wire_focus_loop([b1, b2, b3, b4])
+
+
+func show_options(from_pause: bool = false, on_close: Callable = Callable()) -> void:
+	current_state = MenuState.OPTIONS
+	options_return_to_pause = from_pause
+	options_close_callback = on_close
+	if from_pause:
+		get_tree().paused = true
+	visible = true
+	title_lbl.text = "OPÇÕES"
+	subtitle_lbl.text = "ÁUDIO E EXIBIÇÃO"
+	hint_lbl.text = "[← / →] AJUSTAR  •  [A] ALTERNAR  •  [B/ESC] VOLTAR"
+	_clear_buttons()
+	
+	btn_opt_master = _add_menu_button("", func() -> void: _cycle_volume("master"), 8)
+	btn_opt_music = _add_menu_button("", func() -> void: _cycle_volume("music"), 8)
+	btn_opt_sfx = _add_menu_button("", func() -> void: _cycle_volume("sfx"), 8)
+	btn_opt_fullscreen = _add_menu_button("", _toggle_fullscreen, 8)
+	var btn_back := _add_menu_button("VOLTAR", _close_options, 9)
+	
+	_refresh_options_labels()
+	_wire_focus_loop([btn_opt_master, btn_opt_music, btn_opt_sfx, btn_opt_fullscreen, btn_back])
+
+
+func _refresh_options_labels() -> void:
+	var m_pct: int = int(round(AudioManager.get_volume_setting("master") * 100.0))
+	var mu_pct: int = int(round(AudioManager.get_volume_setting("music") * 100.0))
+	var s_pct: int = int(round(AudioManager.get_volume_setting("sfx") * 100.0))
+	var fs_txt: String = "LIGADA" if AudioManager.is_fullscreen() else "DESLIGADA"
+	
+	if is_instance_valid(btn_opt_master):
+		btn_opt_master.text = "VOLUME GERAL:   < %d%% >" % m_pct
+	if is_instance_valid(btn_opt_music):
+		btn_opt_music.text = "MÚSICA:   < %d%% >" % mu_pct
+	if is_instance_valid(btn_opt_sfx):
+		btn_opt_sfx.text = "EFEITOS (SFX):   < %d%% >" % s_pct
+	if is_instance_valid(btn_opt_fullscreen):
+		btn_opt_fullscreen.text = "TELA CHEIA:   [ %s ]" % fs_txt
+
+
+func _cycle_volume(key: String) -> void:
+	var cur: float = AudioManager.get_volume_setting(key)
+	var next_val: float = 0.0 if cur >= 0.99 else cur + 0.1
+	AudioManager.set_volume_setting(key, next_val)
+	if key == "sfx":
+		AudioManager.play_sfx("hit", -6.0, 0.04)
+	_refresh_options_labels()
+
+
+func _adjust_focused_option(step: float) -> bool:
+	var vp := get_viewport()
+	if not vp:
+		return false
+	var focused := vp.gui_get_focus_owner()
+	if focused == btn_opt_master:
+		AudioManager.set_volume_setting("master", AudioManager.get_volume_setting("master") + step)
+		_refresh_options_labels()
+		return true
+	elif focused == btn_opt_music:
+		AudioManager.set_volume_setting("music", AudioManager.get_volume_setting("music") + step)
+		_refresh_options_labels()
+		return true
+	elif focused == btn_opt_sfx:
+		AudioManager.set_volume_setting("sfx", AudioManager.get_volume_setting("sfx") + step)
+		AudioManager.play_sfx("hit", -6.0, 0.04)
+		_refresh_options_labels()
+		return true
+	elif focused == btn_opt_fullscreen:
+		_toggle_fullscreen()
+		return true
+	return false
+
+
+func _toggle_fullscreen() -> void:
+	AudioManager.set_fullscreen(not AudioManager.is_fullscreen())
+	_refresh_options_labels()
+
+
+func _close_options() -> void:
+	if options_return_to_pause:
+		show_pause()
+	else:
+		var cb := options_close_callback
+		options_close_callback = Callable()
+		close_menus()
+		if cb.is_valid():
+			cb.call()
 
 
 func show_game_over() -> void:
 	current_state = MenuState.GAME_OVER
 	get_tree().paused = true
 	visible = true
+	if RunManager.has_method("record_run_end"):
+		RunManager.record_run_end(false)
 	title_lbl.text = "FIM DE PLANTÃO"
 	subtitle_lbl.text = "A INFECÇÃO VENCEU DESTA VEZ"
 	hint_lbl.text = "[A] CONFIRMAR  •  [X] REINICIAR"
@@ -243,13 +385,14 @@ func show_game_over() -> void:
 
 
 func show_victory() -> void:
-	RunManager.record_run_end(true)
 	current_state = MenuState.VICTORY
 	get_tree().paused = true
 	visible = true
+	if RunManager.has_method("record_run_end"):
+		RunManager.record_run_end(true)
 	var caps: int = RunManager.get("capsules") if RunManager.get("capsules") != null else 0
 	title_lbl.text = "ALTA MÉDICA!"
-	subtitle_lbl.text = "ZONA 1 CURADA  |  CÁPSULAS: %d" % caps
+	subtitle_lbl.text = "ZONA %d CURADA  |  CÁPSULAS: %d" % [RunManager.current_zone, caps]
 	hint_lbl.text = "[A] CONFIRMAR  •  [X] NOVA RUN"
 	_clear_buttons()
 	var b1 := _add_menu_button("NOVA RUN", _restart_run)
@@ -274,4 +417,5 @@ func _restart_run() -> void:
 func _go_to_title() -> void:
 	close_menus()
 	connected_player = null
+	AudioManager.stop_music()
 	get_tree().change_scene_to_file(TITLE_SCENE_PATH)

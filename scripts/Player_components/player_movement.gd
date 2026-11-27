@@ -239,6 +239,7 @@ func check_dash_input() -> bool:
 
 ## Inicia o dash horizontal consumindo fôlego e ativando invencibilidade inicial.
 func start_dash() -> void:
+	AudioManager.play_sfx("dash", -3.0)
 	player.stats.consume_breath(player.stats.COST_DASH)
 	player.current_state = player.State.DASH
 	dash_timer = DASH_DURATION
