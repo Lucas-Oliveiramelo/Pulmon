@@ -1,4 +1,3 @@
-
 extends Node
 
 # ==============================================================================
@@ -323,7 +322,7 @@ func deal_melee_damage_in_front() -> void:
 			_on_hitbox_target_entered(obstacle)
 
 
-## Processa o acerto em um alvo único por golpe, aplicando bônus de Amoxicilina, dissolução de muco e ganho de especial.
+## Processa o acerto em um alvo único por golpe, aplicando bônus de Amoxicilina, dissolução de muco, ganho de especial e GameFeel.
 func _on_hitbox_target_entered(target: Node) -> void:
 	if target == player or target in hit_targets:
 		return
@@ -336,15 +335,32 @@ func _on_hitbox_target_entered(target: Node) -> void:
 	if receiver in hit_targets:
 		return
 	
+	var hit_pos: Vector2 = receiver.global_position if receiver is Node2D else player.global_position
+	
 	if receiver.has_method("dissolve_mucus") and RunManager.has_key_item("amoxicilina"):
 		hit_targets.append(receiver)
 		receiver.dissolve_mucus()
+		GameFeel.spawn_hit_burst(hit_pos, Color("#9ec482"), 12)
+		GameFeel.shake_camera(4.5)
+		AudioManager.play_sfx("hit")
 		return
 	
 	if receiver.has_method("take_damage"):
 		hit_targets.append(receiver)
 		var final_dmg: float = current_attack_damage
+		if RunManager.has_method("get_meta_damage_multiplier"):
+			final_dmg *= RunManager.get_meta_damage_multiplier()
 		if RunManager.has_key_item("amoxicilina"):
 			final_dmg *= 1.25
+		
 		receiver.take_damage(final_dmg, player.facing_direction)
 		player.stats.add_special(special_gain_on_hit)
+		
+		# --- Game Feel e Áudio ---
+		var is_strong: bool = is_heavy_attacking or is_special_attacking
+		var burst_color: Color = Color("#4cc9f0") if is_special_attacking else Color("#d9c29c")
+		GameFeel.spawn_damage_number(hit_pos, final_dmg, is_strong)
+		GameFeel.spawn_hit_burst(hit_pos, burst_color, 12 if is_strong else 8)
+		GameFeel.shake_camera(5.5 if is_strong else 3.5)
+		GameFeel.hitstop(0.06 if is_strong else 0.04)
+		AudioManager.play_sfx("hit")

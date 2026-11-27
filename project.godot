@@ -19,6 +19,8 @@ config/icon="res://icon.svg"
 
 RunManager="*uid://scnl4mg555i"
 GameMenus="*uid://c1yq81hkcd4kh"
+GameFeel="*uid://b55rd12qyebuf"
+AudioManager="*uid://daxinmxlmapa6"
 
 [display]
 

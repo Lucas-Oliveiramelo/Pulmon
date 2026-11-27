@@ -14,6 +14,7 @@ signal heal_charges_changed(current: int, maximum: int)
 enum State { IDLE, RUN, JUMP, FALL, WALL_CLIMB, DASH, ATTACK, HURT, KNOCKBACK, DEAD }
 var current_state: State = State.IDLE
 var facing_direction: int = 1
+var _last_heal_frame: int = -1
 
 const STATS_SCRIPT := preload("res://scripts/player_components/player_stats.gd")
 const MOVEMENT_SCRIPT := preload("res://scripts/player_components/player_movement.gd")
@@ -105,14 +106,19 @@ func _get_or_create_component(node_name: String, script_res: GDScript) -> Node:
 		add_child(comp)
 	return comp
 
+
 ## Loop principal de física: atualiza timers/recursos e executa o comportamento do estado atual da máquina de estados.
 func _physics_process(delta: float) -> void:
 	stats.update_timers(delta)
 	stats.update_resources(delta)
 	movement.update_timers(delta)
 	combat.update_timers(delta)
+	
+	var hp_before_heal: float = hp
 	healing.update_timers(delta)
 	healing.check_heal_input()
+	if hp > hp_before_heal:
+		_trigger_heal_feedback(hp - hp_before_heal)
 	
 	match current_state:
 		State.KNOCKBACK:
@@ -167,6 +173,11 @@ func take_damage(amount: float, attacker_dir: int = 0) -> void:
 	
 	var is_dead: bool = stats.apply_damage(amount)
 	
+	GameFeel.shake_camera(6.5)
+	GameFeel.hitstop(0.06)
+	GameFeel.spawn_hit_burst(global_position, Color("#a8342c"), 10)
+	AudioManager.play_sfx("player_hurt")
+	
 	if current_state == State.ATTACK:
 		combat.end_attack_cleanup()
 	
@@ -180,6 +191,16 @@ func take_damage(amount: float, attacker_dir: int = 0) -> void:
 	else:
 		movement.hurt_timer = 0.60
 		apply_knockback(attacker_dir)
+
+
+## Dispara número flutuante verde e som de cura sem duplicar no mesmo frame físico.
+func _trigger_heal_feedback(heal_amount: float) -> void:
+	var frame_now: int = Engine.get_physics_frames()
+	if heal_amount <= 0.0 or _last_heal_frame == frame_now:
+		return
+	_last_heal_frame = frame_now
+	GameFeel.spawn_damage_number(global_position, heal_amount, false, true)
+	AudioManager.play_sfx("heal")
 
 
 ## Impulsiona o jogador para trás (knockback), interrompendo ataques em andamento.
@@ -214,7 +235,11 @@ func refresh_stats_from_run_manager(heal_bonus: bool = false) -> void:
 
 ## Consome uma carga do tônico para curar o jogador.
 func use_heal_consumable() -> bool:
-	return healing.use_heal_consumable()
+	var hp_before: float = hp
+	var used: bool = healing.use_heal_consumable()
+	if used and hp > hp_before:
+		_trigger_heal_feedback(hp - hp_before)
+	return used
 
 
 ## Restaura todas as cargas do tônico curativo (chamado ao derrotar bosses).

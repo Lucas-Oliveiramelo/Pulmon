@@ -129,6 +129,10 @@ func _ensure_compact_dungeon_layout() -> void:
 	# Evita recriar o mapa ao trocar de sala dentro da mesma run
 	if RunManager.dungeon_rooms.has(0) and RunManager.dungeon_rooms[0].get("compact_layout", false):
 		return
+		
+	if RunManager.current_zone == 1:
+		AudioManager.play_music("zone1_theme", -6.0)
+	
 	
 	var compact_rooms: Dictionary = {
 		0: {
