@@ -837,4 +837,4 @@ func _start_next_run() -> void:
 	RunManager.start_new_run()
 	get_tree().change_scene_to_file("res://scenes/rooms/procedural_room.tscn")
 	
-	RunManager.get_pharmacy_price(preco_base)
+	
