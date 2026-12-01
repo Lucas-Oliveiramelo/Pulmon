@@ -17,7 +17,7 @@ enum State {
 var current_state: State = State.INTRO
 
 @export var max_hp: float = 450.0
-@export var contact_damage: float = 15.0
+@export var contact_damage: float = 45.0
 
 const GRAVITY: float = 950.0
 const DROPLET_SCENE := preload("res://scenes/enemies/droplet_projectile.tscn")
@@ -230,7 +230,7 @@ func _fire_fan_sneeze() -> void:
 		drop.global_position = muzzle.global_position if muzzle else global_position + Vector2(0, -24)
 		drop.set("direction", base_dir.rotated(deg_to_rad(a)))
 		drop.set("speed", 220.0 if is_phase_2 else 185.0)
-		drop.set("damage", 10.0)
+		drop.set("damage", 30.0)
 
 
 func _spawn_ceiling_droplet_rain() -> void:
@@ -242,7 +242,7 @@ func _spawn_ceiling_droplet_rain() -> void:
 		drop.global_position = Vector2(60.0 + i * 70.0 + randf_range(-15.0, 15.0), 24.0)
 		drop.set("direction", Vector2.DOWN)
 		drop.set("speed", 160.0)
-		drop.set("damage", 10.0)
+		drop.set("damage", 25.0)
 
 
 func _spawn_puddle() -> void:

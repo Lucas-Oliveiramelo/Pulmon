@@ -5,7 +5,7 @@ var current_state: State = State.IDLE
 
 @export var max_hp: float = 35.0
 @export var contact_damage: float = 12.0
-@export var projectile_damage: float = 14.0
+@export var projectile_damage: float = 20.0
 @export var projectile_speed: float = 230.0
 @export var attack_range: float = 280.0
 @export var shoot_interval: float = 2.2

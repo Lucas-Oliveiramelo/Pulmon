@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dse145f1whahn"]
 
-[ext_resource type="Script" uid="uid://ctk6n2n48461m" path="res://scripts/droplet_projectile.gd" id="1_auhk3"]
+[ext_resource type="Script" uid="uid://ctk6n2n48461m" path="res://scripts/enemies/droplet_projectile.gd" id="1_auhk3"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_ohtjd"]
 radius = 4.0

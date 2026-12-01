@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dq5eni330v3fp"]
 
-[ext_resource type="Script" uid="uid://cpmbta5edqffl" path="res://scripts/pharmacy_room.gd" id="1_aupvx"]
+[ext_resource type="Script" uid="uid://cpmbta5edqffl" path="res://scripts/Procedura_room/pharmacy_room.gd" id="1_aupvx"]
 [ext_resource type="Texture2D" uid="uid://ccoehgeilra7a" path="res://assets/sprites/pharmacy_background.jpeg" id="2_jgslt"]
 [ext_resource type="Texture2D" uid="uid://dvlwns38ohe8g" path="res://assets/sprites/pharmacy_and_items_spritesheets.jpg" id="3_17ytr"]
 [ext_resource type="Texture2D" uid="uid://cvy1rf1ybixs1" path="res://assets/sprites/pharmacy_furniture.jpeg" id="3_w71og"]

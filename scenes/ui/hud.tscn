@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bjw25fqfv7ro7"]
 
-[ext_resource type="Script" uid="uid://ds0moqxyj8blw" path="res://scripts/hud.gd" id="1_0mwgc"]
+[ext_resource type="Script" uid="uid://ds0moqxyj8blw" path="res://scripts/ui/hud.gd" id="1_0mwgc"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ohtjd"]
 bg_color = Color(0.61960787, 0.16470589, 0.16862746, 1)

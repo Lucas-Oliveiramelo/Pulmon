@@ -422,8 +422,7 @@ metadata/_edit_use_anchors_ = true
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=750968201]
 texture_filter = 4
 material = SubResource("ShaderMaterial_5gtgg")
-position = Vector2(18.75, 75)
+position = Vector2(18.75, 62.5)
 scale = Vector2(1.3578869, 1.2469815)
 sprite_frames = SubResource("SpriteFrames_vk5bf")
-animation = &"run"
-frame_progress = 0.15499206
+animation = &"special"

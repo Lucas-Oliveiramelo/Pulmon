@@ -6,8 +6,8 @@
 [ext_resource type="Texture2D" uid="uid://cktnq7nnxcg6c" path="res://assets/sprites/espirrao_dispneu_spritesheet ataque 3.jpg" id="4_hha1x"]
 [ext_resource type="Texture2D" uid="uid://ckrfjtwtga8rr" path="res://assets/sprites/sprite dispineu ajustado.jpg" id="5_cur07"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_vk5bf"]
-size = Vector2(39, 30)
+[sub_resource type="CircleShape2D" id="CircleShape2D_c844l"]
+radius = 20.5
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vk5bf"]
 shader = ExtResource("2_2663t")
@@ -147,7 +147,7 @@ script = ExtResource("1_qk0fa")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1343211049]
 position = Vector2(-4.5, -15)
-shape = SubResource("RectangleShape2D_vk5bf")
+shape = SubResource("CircleShape2D_c844l")
 
 [node name="Visual" type="ColorRect" parent="." unique_id=1473111186]
 visible = false
@@ -161,7 +161,7 @@ position = Vector2(12, -18)
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2025626230]
 material = SubResource("ShaderMaterial_vk5bf")
-position = Vector2(-6, -16.566372)
+position = Vector2(-6.0000005, -17)
 scale = Vector2(0.114999995, 0.073734514)
 sprite_frames = SubResource("SpriteFrames_ohtjd")
 animation = &"shoot"

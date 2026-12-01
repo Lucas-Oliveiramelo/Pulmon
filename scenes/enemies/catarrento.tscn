@@ -4,8 +4,9 @@
 [ext_resource type="Shader" uid="uid://cc62loi0dugpm" path="res://assets/shaders/sprite_chroma_key.gdshader" id="2_c844l"]
 [ext_resource type="Texture2D" uid="uid://bqjutomx0k47q" path="res://assets/sprites/catarrento_spritesheet.jpg" id="3_a326j"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_bs8fq"]
-size = Vector2(33, 20)
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_5kjtj"]
+radius = 11.0
+height = 37.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vk5bf"]
 shader = ExtResource("2_c844l")
@@ -123,8 +124,9 @@ script = ExtResource("1_dk2da")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2112210546]
 texture_filter = 2
-position = Vector2(5.5, -10)
-shape = SubResource("RectangleShape2D_bs8fq")
+position = Vector2(5, -10)
+rotation = 1.5707964
+shape = SubResource("CapsuleShape2D_5kjtj")
 
 [node name="Visual" type="ColorRect" parent="." unique_id=457784570]
 visible = false

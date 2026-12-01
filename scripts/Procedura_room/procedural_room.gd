@@ -18,7 +18,7 @@ const SEGMENT_NAMES := {
 	SegmentType.FLOATING_PLATFORMS: "Plataformas Flutuantes",
 	SegmentType.PILLARS: "Pilares"
 }
-
+const MINIMAP_SCRIPT := preload("res://scripts/ui/zone_minimap.gd")
 const ROOM_HEIGHT: float = 420.0
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
@@ -902,7 +902,7 @@ func _ensure_player_and_hud() -> void:
 	hud_layer = get_node_or_null("HUD")
 	if not hud_layer:
 		for child in get_children():
-			if child is CanvasLayer:
+			if child is CanvasLayer and not (child is ParallaxBackground):
 				hud_layer = child
 				break
 	if not hud_layer:
@@ -1269,6 +1269,11 @@ func _create_room_header_ui() -> void:
 	room_banner.position = Vector2(145, 8)
 	if hud_layer:
 		hud_layer.add_child(room_banner)
+		if not hud_layer.get_node_or_null("ZoneMinimap"):
+			var minimap := Control.new()
+			minimap.name = "ZoneMinimap"
+			minimap.set_script(MINIMAP_SCRIPT)
+			hud_layer.add_child(minimap)
 	else:
 		add_child(room_banner)
 

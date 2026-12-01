@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dl2jmww22a5tt"]
 
-[ext_resource type="Script" uid="uid://idbffl8dfji2" path="res://scripts/mucus_puddle.gd" id="1_11hnm"]
+[ext_resource type="Script" uid="uid://idbffl8dfji2" path="res://scripts/enemies/mucus_puddle.gd" id="1_11hnm"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
 size = Vector2(28, 6)
