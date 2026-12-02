@@ -161,6 +161,15 @@ func _build_title_ui() -> void:
 	title_label.add_theme_constant_override("outline_size", 6)
 	add_child(title_label)
 	
+	var demo_badge := Label.new()
+	demo_badge.text = "VERSÃO DEMO  •  ZONA 1"
+	demo_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	demo_badge.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	demo_badge.offset_top = 92.0
+	demo_badge.add_theme_font_size_override("font_size", 7)
+	demo_badge.add_theme_color_override("font_color", Color("#e0b853"))
+	add_child(demo_badge)
+	
 	var subtitle := Label.new()
 	subtitle.text = "— PLANTÃO NOS BRÔNQUIOS —"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -164,14 +164,6 @@ region = Rect2(1165, 900, 400, 210)
 atlas = ExtResource("6_75vfm")
 region = Rect2(1059, 609, 535, 250)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_vo27k"]
-atlas = ExtResource("6_75vfm")
-region = Rect2(1609, 923, 175, 210)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_genst"]
-atlas = ExtResource("6_75vfm")
-region = Rect2(1613, 649, 175, 210)
-
 [sub_resource type="SpriteFrames" id="SpriteFrames_vk5bf"]
 animations = [{
 "frames": [{
@@ -360,12 +352,6 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_7obkq")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_vo27k")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_genst")
 }],
 "loop": 0,
 "name": &"special",
@@ -394,6 +380,7 @@ shape = SubResource("RectangleShape2D_ohtjd")
 visible = false
 position = Vector2(0, -10)
 zoom = Vector2(0.65, 0.65)
+process_callback = 0
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
 
@@ -426,3 +413,5 @@ position = Vector2(18.75, 62.5)
 scale = Vector2(1.3578869, 1.2469815)
 sprite_frames = SubResource("SpriteFrames_vk5bf")
 animation = &"special"
+frame = 6
+frame_progress = 1.0

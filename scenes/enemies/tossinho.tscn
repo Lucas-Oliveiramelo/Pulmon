@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://dma0fltnqnrvo" path="res://assets/sprites/tossinho_spritesheet.jpg" id="3_pqp0b"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_5kjtj"]
-radius = 17.5
+radius = 15.5
 height = 44.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_gpx5p"]
@@ -182,7 +182,7 @@ color = Color(0.56078434, 0.7254902, 0.5882353, 1)
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1002964961]
 texture_filter = 2
 material = SubResource("ShaderMaterial_gpx5p")
-position = Vector2(-2, -4)
+position = Vector2(-3, -4)
 scale = Vector2(0.120625004, 0.09076365)
 sprite_frames = SubResource("SpriteFrames_ohtjd")
 animation = &"puffing"

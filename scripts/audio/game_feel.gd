@@ -94,3 +94,11 @@ func spawn_hit_burst(world_pos: Vector2, color: Color = Color("#eadbc0"), count:
 	
 	scene.add_child(p)
 	get_tree().create_timer(0.45).timeout.connect(p.queue_free)
+	
+func reset_camera_shake() -> void:
+	shake_strength = 0.0
+	var vp: Viewport = get_viewport()
+	if vp:
+		var cam: Camera2D = vp.get_camera_2d()
+		if is_instance_valid(cam):
+			cam.offset = Vector2.ZERO

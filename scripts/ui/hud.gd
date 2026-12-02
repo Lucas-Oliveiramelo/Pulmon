@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const MINIMAP_SCRIPT := preload("res://scripts/ui/zone_minimap.gd")
+
 var gauges_control: Control = null
 var capsules_label: Label = null
 var connected_player: Node = null
@@ -30,6 +32,13 @@ func _ready() -> void:
 	_create_minimal_capsule_counter()
 	_connect_signals()
 	_sync_initial_values()
+	
+	if not get_node_or_null("ZoneMinimap"):
+		var minimap := Control.new()
+		minimap.name = "ZoneMinimap"
+		minimap.set_script(MINIMAP_SCRIPT)
+		add_child(minimap)
+
 
 
 func _hide_legacy_hud_bars(node: Node) -> void:

@@ -14,29 +14,39 @@ shader_parameter/similarity = 0.490000023275
 shader_parameter/smoothness = 0.5
 shader_parameter/border_erosion = 0.0
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_bu4p1"]
+atlas = ExtResource("3_cx016")
+region = Rect2(20, 642, 150, 150)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cx016"]
+atlas = ExtResource("3_cx016")
+region = Rect2(183, 642, 150, 150)
+
 [sub_resource type="AtlasTexture" id="AtlasTexture_5v5gr"]
 atlas = ExtResource("3_cx016")
-region = Rect2(20, 1189, 350, 450)
+region = Rect2(339, 642, 150, 150)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_4ygwh"]
 atlas = ExtResource("3_cx016")
-region = Rect2(356, 1189, 350, 450)
+region = Rect2(529, 642, 150, 150)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_c1hq7"]
 atlas = ExtResource("3_cx016")
-region = Rect2(350, 1189, 350, 450)
+region = Rect2(682, 642, 150, 150)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_h43et"]
 atlas = ExtResource("3_cx016")
-region = Rect2(1050, 1189, 350, 450)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_3jw5k"]
-atlas = ExtResource("3_cx016")
-region = Rect2(1671, 1189, 350, 450)
+region = Rect2(851, 642, 150, 150)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_ohtjd"]
 animations = [{
 "frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bu4p1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cx016")
+}, {
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_5v5gr")
 }, {
@@ -48,13 +58,10 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_h43et")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_3jw5k")
 }],
 "loop": 1,
 "name": &"default",
-"speed": 1.5
+"speed": 3.0
 }]
 
 [node name="PickupItem" type="Area2D" unique_id=2131094127]
@@ -75,7 +82,7 @@ color = Color(0.8784314, 0.6627451, 0.42745098, 1)
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1321578753]
 texture_filter = 2
 material = SubResource("ShaderMaterial_vk5bf")
-position = Vector2(1, -10.000001)
-scale = Vector2(0.07000001, 0.06444444)
+position = Vector2(0.7500002, -8.5)
+scale = Vector2(0.096666664, 0.086666666)
 sprite_frames = SubResource("SpriteFrames_ohtjd")
-frame_progress = 0.031932037
+frame_progress = 0.25127146

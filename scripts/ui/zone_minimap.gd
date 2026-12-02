@@ -2,9 +2,9 @@ extends Control
 
 const DISPLAY_WIDTH: float = 72.0
 const DISPLAY_HEIGHT: float = 52.0
-const SUPERSAMPLE: float = 2.5 
-const MAP_RIGHT_MARGIN: float = 60.0
-const MAP_TOP: float = 5.0
+const DRAW_SCALE: float = 2.5 # Espaço virtual ~305x155 projetado direto em alta definição
+const MAP_RIGHT_MARGIN: float = 2.0
+const MAP_TOP: float = 40.0
 const INNER_PAD: float = 14.0
 
 const MIN_READABLE_SCALE: float = 0.14
@@ -13,11 +13,6 @@ const MAX_SCALE: float = 0.58
 var pulse_time: float = 0.0
 var cached_scene_id: int = -1
 var rescan_timer: float = 0.0
-
-# Renderização em alta resolução suavizada
-var sub_viewport: SubViewport
-var canvas_drawer: Control
-var viewport_tex_rect: TextureRect
 
 # Geometria estática extraída da sala atual (em coordenadas globais)
 var solid_rects: Array[Rect2] = []
@@ -34,35 +29,11 @@ var focus_world: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_contents = true
 	z_index = 50
-	_setup_hd_canvas()
 	_update_bounds()
 	_scan_current_room()
 	rescan_timer = 0.25
-
-
-func _setup_hd_canvas() -> void:
-	sub_viewport = SubViewport.new()
-	sub_viewport.size = Vector2i(int(DISPLAY_WIDTH * SUPERSAMPLE), int(DISPLAY_HEIGHT * SUPERSAMPLE))
-	sub_viewport.transparent_bg = true
-	sub_viewport.msaa_2d = Viewport.MSAA_4X
-	sub_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(sub_viewport)
-	
-	canvas_drawer = Control.new()
-	canvas_drawer.size = Vector2(sub_viewport.size)
-	canvas_drawer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	canvas_drawer.draw.connect(_on_canvas_draw)
-	sub_viewport.add_child(canvas_drawer)
-	
-	viewport_tex_rect = TextureRect.new()
-	viewport_tex_rect.texture = sub_viewport.get_texture()
-	viewport_tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	viewport_tex_rect.stretch_mode = TextureRect.STRETCH_SCALE
-	viewport_tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	viewport_tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	viewport_tex_rect.size = Vector2(DISPLAY_WIDTH, DISPLAY_HEIGHT)
-	add_child(viewport_tex_rect)
 
 
 func _update_bounds() -> void:
@@ -71,8 +42,6 @@ func _update_bounds() -> void:
 		vp_size = Vector2(480.0, 270.0)
 	size = Vector2(DISPLAY_WIDTH, DISPLAY_HEIGHT)
 	position = Vector2(vp_size.x - DISPLAY_WIDTH - MAP_RIGHT_MARGIN, MAP_TOP)
-	if viewport_tex_rect:
-		viewport_tex_rect.size = size
 
 
 func _process(delta: float) -> void:
@@ -91,8 +60,7 @@ func _process(delta: float) -> void:
 			if rescan_timer <= 0.0:
 				_scan_current_room()
 	
-	if canvas_drawer:
-		canvas_drawer.queue_redraw()
+	queue_redraw()
 
 
 # ==========================================================
@@ -332,7 +300,7 @@ func _world_rect_to_map(r: Rect2, inner: Rect2) -> Rect2:
 	return Rect2(tl, Vector2(maxf(sz.x, 3.5), maxf(sz.y, 3.5)))
 
 
-func _draw_rounded_panel(c: Control, rect: Rect2, radius: float, fill: Color, border: Color, border_w: float) -> void:
+func _draw_rounded_panel(rect: Rect2, radius: float, fill: Color, border: Color, border_w: float) -> void:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = fill
 	sb.border_color = border
@@ -340,12 +308,14 @@ func _draw_rounded_panel(c: Control, rect: Rect2, radius: float, fill: Color, bo
 	sb.set_corner_radius_all(int(round(radius)))
 	sb.anti_aliasing = true
 	sb.anti_aliasing_size = 1.5
-	c.draw_style_box(sb, rect)
+	draw_style_box(sb, rect)
 
 
-func _on_canvas_draw() -> void:
-	var c: Control = canvas_drawer
-	var sz: Vector2 = c.size
+func _draw() -> void:
+	var inv_s: float = 1.0 / DRAW_SCALE
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(inv_s, inv_s))
+	
+	var sz: Vector2 = size * DRAW_SCALE
 	var inner := Rect2(INNER_PAD, INNER_PAD, sz.x - INNER_PAD * 2.0, sz.y - INNER_PAD * 2.0)
 	var player: Node2D = _get_player()
 	_compute_camera_projection(inner, player)
@@ -354,29 +324,28 @@ func _on_canvas_draw() -> void:
 	var cream := Color("#eadbc0")
 	var parchment := Color("#d9c29c")
 	
-	# 1. Cartão estilo prancheta/pergaminho anos 1930 com cantos suaves
-	_draw_rounded_panel(c, Rect2(Vector2.ZERO, sz), 14.0, Color(0.11, 0.08, 0.06, 0.90), parchment, 3.0)
-	_draw_rounded_panel(c, Rect2(Vector2(5.0, 5.0), sz - Vector2(10.0, 10.0)), 10.0, Color(0.15, 0.11, 0.08, 0.65), Color(0.85, 0.76, 0.61, 0.35), 1.5)
+	# 1. Cartão estilo prancheta/pergaminho anos 1930
+	_draw_rounded_panel(Rect2(Vector2.ZERO, sz), 14.0, Color(0.11, 0.08, 0.06, 0.90), parchment, 3.0)
+	_draw_rounded_panel(Rect2(Vector2(5.0, 5.0), sz - Vector2(10.0, 10.0)), 10.0, Color(0.15, 0.11, 0.08, 0.65), Color(0.85, 0.76, 0.61, 0.35), 1.5)
 	
 	# 2. Silhueta orgânica interna da sala
 	if has_bounds:
 		var room_map_rect: Rect2 = _world_rect_to_map(room_bounds, inner)
-		_draw_rounded_panel(c, room_map_rect, 8.0, Color(0.22, 0.17, 0.13, 0.85), Color(0.85, 0.76, 0.61, 0.25), 1.5)
+		_draw_rounded_panel(room_map_rect, 8.0, Color(0.22, 0.17, 0.13, 0.85), Color(0.85, 0.76, 0.61, 0.25), 1.5)
 	
 	# 3. Paredes e chão sólidos com contorno de nanquim rubber hose + hachuras
 	for r: Rect2 in solid_rects:
 		var mr: Rect2 = _world_rect_to_map(r, inner)
-		_draw_rounded_panel(c, mr, 4.0, parchment, ink, 2.2)
+		_draw_rounded_panel(mr, 4.0, parchment, ink, 2.2)
 		if mr.size.x >= 10.0 and mr.size.y >= 8.0:
 			var inner_r: Rect2 = mr.grow(-3.0)
-			_draw_rounded_panel(c, inner_r, 2.0, Color("#4a382b"), Color.TRANSPARENT, 0.0)
-			# Hachuras diagonais suaves no interior do terreno
+			_draw_rounded_panel(inner_r, 2.0, Color("#4a382b"), Color.TRANSPARENT, 0.0)
 			var step_x: float = 11.0
 			var hx: float = inner_r.position.x + 4.0
 			while hx < inner_r.end.x - 4.0:
 				var top_p := Vector2(hx, inner_r.position.y + 1.5)
 				var bot_p := Vector2(minf(hx + 4.0, inner_r.end.x - 1.5), inner_r.end.y - 1.5)
-				c.draw_line(top_p, bot_p, Color(0.85, 0.76, 0.61, 0.25), 1.2, true)
+				draw_line(top_p, bot_p, Color(0.85, 0.76, 0.61, 0.25), 1.2, true)
 				hx += step_x
 	
 	for poly: PackedVector2Array in solid_polys:
@@ -384,46 +353,46 @@ func _on_canvas_draw() -> void:
 		for pt: Vector2 in poly:
 			m_pts.append(_world_to_map(pt, inner))
 		if m_pts.size() >= 3:
-			c.draw_colored_polygon(m_pts, parchment)
+			draw_colored_polygon(m_pts, parchment)
 			m_pts.append(m_pts[0])
-			c.draw_polyline(m_pts, ink, 2.2, true)
+			draw_polyline(m_pts, ink, 2.2, true)
 	
 	# 4. Plataformas atravessáveis (vigas arredondadas com traço de nanquim)
 	for pr: Rect2 in platform_rects:
 		var mpr: Rect2 = _world_rect_to_map(pr, inner)
 		mpr.size.y = clampf(mpr.size.y, 5.0, 7.0)
-		_draw_rounded_panel(c, mpr, 3.0, Color("#c7ae86"), ink, 1.8)
+		_draw_rounded_panel(mpr, 3.0, Color("#c7ae86"), ink, 1.8)
 	
-	# 5. Obstáculos destrutíveis (barreiras de muco orgânicas)
+	# 5. Obstáculos destrutíveis (barreiras de muco)
 	for obs: Node in get_tree().get_nodes_in_group("key_obstacle"):
 		if is_instance_valid(obs) and obs is Node2D:
 			var op: Vector2 = _world_to_map((obs as Node2D).global_position, inner)
 			var obs_rect := Rect2(op - Vector2(5.0, 12.0), Vector2(10.0, 24.0))
-			_draw_rounded_panel(c, obs_rect, 5.0, Color("#9ec482"), ink, 2.0)
+			_draw_rounded_panel(obs_rect, 5.0, Color("#9ec482"), ink, 2.0)
 	
-	# 6. Portas da sala em estilo arco de pedra anni 1930
+	# 6. Portas da sala em estilo arco de pedra anos 1930
 	for door: Node2D in door_nodes:
 		if not is_instance_valid(door):
 			continue
 		var dp: Vector2 = _world_to_map(door.global_position, inner)
-		_draw_rubber_hose_door(c, dp, ink, Color("#e0b853"))
+		_draw_rubber_hose_door(dp, ink, Color("#e0b853"))
 	
 	# 7. Itens / Coletáveis
 	for grp: String in ["items", "pickups", "key_items"]:
 		for item: Node in get_tree().get_nodes_in_group(grp):
 			if is_instance_valid(item) and item is Node2D:
 				var ip: Vector2 = _world_to_map((item as Node2D).global_position, inner)
-				c.draw_circle(ip, 5.5, Color("#fff3b0"))
-				c.draw_arc(ip, 5.5, 0.0, TAU, 24, ink, 1.8, true)
+				draw_circle(ip, 5.5, Color("#fff3b0"))
+				draw_arc(ip, 5.5, 0.0, TAU, 24, ink, 1.8, true)
 	
-	# 8. Inimigos ativos (silhuetas orgânicas com contorno de nanquim)
+	# 8. Inimigos ativos
 	for enemy: Node in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(enemy) and enemy is Node2D:
 			var ep: Vector2 = _world_to_map((enemy as Node2D).global_position, inner)
-			c.draw_circle(ep, 5.2, Color("#a8342c"))
-			c.draw_arc(ep, 5.2, 0.0, TAU, 24, ink, 1.8, true)
-			c.draw_circle(ep + Vector2(-1.6, -1.2), 1.2, cream)
-			c.draw_circle(ep + Vector2(1.6, -1.2), 1.2, cream)
+			draw_circle(ep, 5.2, Color("#a8342c"))
+			draw_arc(ep, 5.2, 0.0, TAU, 24, ink, 1.8, true)
+			draw_circle(ep + Vector2(-1.6, -1.2), 1.2, cream)
+			draw_circle(ep + Vector2(1.6, -1.2), 1.2, cream)
 	
 	# 9. Ícone em miniatura do rosto do jogador (estilo rubber hose 1930)
 	if player:
@@ -431,38 +400,38 @@ func _on_canvas_draw() -> void:
 		var facing: float = 1.0
 		if player.get("facing_direction") != null:
 			facing = float(player.get("facing_direction"))
-		_draw_player_rubber_hose_head(c, pp, facing, pulse_time)
+		_draw_player_rubber_hose_head(pp, facing, pulse_time, inv_s)
 	
-	# 10. Rebites nos 4 cantos da moldura (identidade visual do menu do Pulmon)
+	# 10. Rebites nos 4 cantos da moldura
 	for corner: Vector2 in [
 		Vector2(8.0, 8.0),
 		Vector2(sz.x - 8.0, 8.0),
 		Vector2(8.0, sz.y - 8.0),
 		Vector2(sz.x - 8.0, sz.y - 8.0)
 	]:
-		c.draw_circle(corner, 3.2, parchment)
-		c.draw_arc(corner, 3.2, 0.0, TAU, 16, ink, 1.4, true)
+		draw_circle(corner, 3.2, parchment)
+		draw_arc(corner, 3.2, 0.0, TAU, 16, ink, 1.4, true)
+	
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-func _draw_rubber_hose_door(c: Control, base_pos: Vector2, ink: Color, arch_col: Color) -> void:
+func _draw_rubber_hose_door(base_pos: Vector2, ink: Color, arch_col: Color) -> void:
 	var w: float = 12.0
 	var h: float = 15.0
 	var r: float = w * 0.5
 	var top_center := base_pos + Vector2(0.0, -h + r)
 	
-	# Arco externo de pedra
-	c.draw_circle(top_center, r + 1.5, arch_col)
-	c.draw_rect(Rect2(Vector2(base_pos.x - r - 1.5, top_center.y), Vector2(w + 3.0, h - r)), arch_col, true)
-	c.draw_arc(top_center, r + 1.5, PI, TAU, 20, ink, 1.8, true)
-	c.draw_line(Vector2(base_pos.x - r - 1.5, top_center.y), Vector2(base_pos.x - r - 1.5, base_pos.y), ink, 1.8, true)
-	c.draw_line(Vector2(base_pos.x + r + 1.5, top_center.y), Vector2(base_pos.x + r + 1.5, base_pos.y), ink, 1.8, true)
+	draw_circle(top_center, r + 1.5, arch_col)
+	draw_rect(Rect2(Vector2(base_pos.x - r - 1.5, top_center.y), Vector2(w + 3.0, h - r)), arch_col, true)
+	draw_arc(top_center, r + 1.5, PI, TAU, 20, ink, 1.8, true)
+	draw_line(Vector2(base_pos.x - r - 1.5, top_center.y), Vector2(base_pos.x - r - 1.5, base_pos.y), ink, 1.8, true)
+	draw_line(Vector2(base_pos.x + r + 1.5, top_center.y), Vector2(base_pos.x + r + 1.5, base_pos.y), ink, 1.8, true)
 	
-	# Interior escuro da passagem
-	c.draw_circle(top_center, r - 1.5, ink)
-	c.draw_rect(Rect2(Vector2(base_pos.x - r + 1.5, top_center.y), Vector2(w - 3.0, h - r)), ink, true)
+	draw_circle(top_center, r - 1.5, ink)
+	draw_rect(Rect2(Vector2(base_pos.x - r + 1.5, top_center.y), Vector2(w - 3.0, h - r)), ink, true)
 
 
-func _draw_player_rubber_hose_head(c: Control, center: Vector2, facing: float, t: float) -> void:
+func _draw_player_rubber_hose_head(center: Vector2, facing: float, t: float, inv_s: float) -> void:
 	var ink := Color("#120d0a")
 	var skin := Color("#f2e4c9")
 	var metal := Color("#d9c29c")
@@ -470,24 +439,24 @@ func _draw_player_rubber_hose_head(c: Control, center: Vector2, facing: float, t
 	
 	# Aura suave pulsante atrás do rosto
 	var aura_r: float = 13.5 + pulse * 3.5
-	c.draw_circle(center, aura_r, Color(0.92, 0.86, 0.75, 0.18 + pulse * 0.10))
-	c.draw_arc(center, aura_r, 0.0, TAU, 32, Color(0.92, 0.86, 0.75, 0.55), 1.4, true)
+	draw_circle(center, aura_r, Color(0.92, 0.86, 0.75, 0.18 + pulse * 0.10))
+	draw_arc(center, aura_r, 0.0, TAU, 32, Color(0.92, 0.86, 0.75, 0.55), 1.4, true)
 	
 	# Orelha traseira
 	var ear_pos := center + Vector2(-7.8 * facing, 0.8)
-	c.draw_circle(ear_pos, 2.6, skin)
-	c.draw_arc(ear_pos, 2.6, 0.0, TAU, 16, ink, 1.8, true)
+	draw_circle(ear_pos, 2.6, skin)
+	draw_arc(ear_pos, 2.6, 0.0, TAU, 16, ink, 1.8, true)
 	
-	# Cabeça oval estilo rubber hose (com leve squash/stretch sutil na respiração)
+	# Cabeça oval estilo rubber hose
 	var bob_y: float = sin(t * 6.0) * 0.6
 	var head_center := center + Vector2(0.0, bob_y)
-	c.draw_set_transform(head_center, 0.0, Vector2(1.06, 0.96))
-	c.draw_circle(Vector2.ZERO, 8.2, skin)
-	c.draw_arc(Vector2.ZERO, 8.2, 0.0, TAU, 32, ink, 2.0, true)
-	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_set_transform(head_center * inv_s, 0.0, Vector2(1.06 * inv_s, 0.96 * inv_s))
+	draw_circle(Vector2.ZERO, 8.2, skin)
+	draw_arc(Vector2.ZERO, 8.2, 0.0, TAU, 32, ink, 2.0, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(inv_s, inv_s))
 	
 	# Faixa preta na testa
-	c.draw_line(
+	draw_line(
 		head_center + Vector2(-7.4, -3.4),
 		head_center + Vector2(7.4, -3.4),
 		ink, 2.2, true
@@ -495,17 +464,16 @@ func _draw_player_rubber_hose_head(c: Control, center: Vector2, facing: float, t
 	
 	# Espelho frontal de médico na testa
 	var mirror_pos := head_center + Vector2(2.6 * facing, -6.8)
-	c.draw_circle(mirror_pos, 3.6, metal)
-	c.draw_arc(mirror_pos, 3.6, 0.0, TAU, 24, ink, 1.8, true)
-	c.draw_circle(mirror_pos, 1.1, ink)
+	draw_circle(mirror_pos, 3.6, metal)
+	draw_arc(mirror_pos, 3.6, 0.0, TAU, 24, ink, 1.8, true)
+	draw_circle(mirror_pos, 1.1, ink)
 	
-	# Olhos estilo anos 1930 (pie-cut) voltados para a direção do jogador
+	# Olhos estilo anos 1930 (pie-cut)
 	var eye_1 := head_center + Vector2(1.4 * facing, -0.5)
 	var eye_2 := head_center + Vector2(5.0 * facing, -0.5)
 	for ep: Vector2 in [eye_1, eye_2]:
-		c.draw_circle(ep, 1.7, ink)
-		# Brilho clássico "pie-cut"
-		c.draw_circle(ep + Vector2(0.5 * facing, -0.5), 0.55, skin)
+		draw_circle(ep, 1.7, ink)
+		draw_circle(ep + Vector2(0.5 * facing, -0.5), 0.55, skin)
 	
 	# Bigode curvo estilo anos 1930
 	var stache_base := head_center + Vector2(3.2 * facing, 2.9)
@@ -516,4 +484,4 @@ func _draw_player_rubber_hose_head(c: Control, center: Vector2, facing: float, t
 		stache_base + Vector2(2.2 * facing, -0.7),
 		stache_base + Vector2(4.0 * facing, 0.8)
 	])
-	c.draw_polyline(stache_pts, ink, 2.1, true)
+	draw_polyline(stache_pts, ink, 2.1, true)

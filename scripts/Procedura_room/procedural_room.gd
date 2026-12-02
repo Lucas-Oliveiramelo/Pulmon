@@ -123,6 +123,7 @@ func _ready() -> void:
 	_populate_room_contents()
 	_create_room_header_ui()
 	_create_vintage_film_overlay()
+	call_deferred("_snap_camera_to_room")
 
 
 func _ensure_compact_dungeon_layout() -> void:
@@ -1057,8 +1058,10 @@ func _populate_room_contents() -> void:
 			var key_item := PICKUP_SCENE.instantiate()
 			key_item.item_type = "key_amoxicilina"
 			key_item.position = center_pos
+			key_item.z_index = 5
 			key_item.tree_exited.connect(_mark_room_item_taken)
 			add_child(key_item)
+			print("[ProceduralRoom] Amoxicilina spawnada na Sala %d em %s" % [RunManager.current_room_id, str(center_pos)])
 		return
 	
 	match r_type:
@@ -1093,10 +1096,11 @@ func _populate_room_contents() -> void:
 			room_data["cleared"] = true
 			if not room_data.get("barrier_opened", false):
 				var barrier := BARRIER_SCENE.instantiate()
-				var ceiling_y: float = 12.0
-				var floor_y: float = current_ground_y
+				var ceiling_y: float = 0.0
+				var floor_y: float = current_ground_y + 16.0
 				var full_height: float = maxf(floor_y - ceiling_y, 80.0)
 				barrier.position = Vector2(right_door_pos.x - 115.0, ceiling_y + full_height * 0.5)
+				barrier.z_index = -1
 				barrier.tree_exited.connect(_mark_room_barrier_opened)
 				add_child(barrier)
 				_stretch_mucus_barrier(barrier, full_height)
@@ -1218,10 +1222,14 @@ func _stretch_mucus_barrier(barrier: Node2D, target_height: float) -> void:
 
 
 func _mark_room_item_taken() -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
 	room_data["item_taken"] = true
 
 
 func _mark_room_barrier_opened() -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
 	room_data["barrier_opened"] = true
 	
 func _apply_enemy_balance_scaling(enemy: Node, extra_hp_mult: float = 1.0, extra_dmg_mult: float = 1.0) -> void:
@@ -1259,21 +1267,41 @@ func _spawn_random_enemies(count: int) -> void:
 		_configure_character_physics(enemy, false)
 
 
+func _get_friendly_room_name(r_type: String) -> String:
+	match r_type.to_upper():
+		"START":
+			return "ENTRADA DOS BRÔNQUIOS"
+		"KEY_ITEM":
+			return "SALA DO ANTIBIÓTICO"
+		"TOME":
+			return "ARQUIVO MÉDICO"
+		"GATE":
+			return "BARREIRA DE MUCO"
+		"BRANCH_RETURN":
+			return "ATALHO CLÍNICO"
+		"BOSS":
+			return "FOCO DA INFECÇÃO"
+		"PHARMACY", "SHOP":
+			return "FARMÁCIA DE PLANTÃO"
+		_:
+			return "CORREDOR BRONQUIAL"
+
+
 func _create_room_header_ui() -> void:
 	room_banner = Label.new()
 	var r_type: String = str(room_data.get("type", "COMBAT"))
-	room_banner.text = "ZONA %d - SALA %d [%s] | SEED: %d" % [RunManager.current_zone, RunManager.current_room_id, r_type, active_seed]
+	var room_title: String = _get_friendly_room_name(r_type)
+	room_banner.text = "ZONA %d  —  %s" % [RunManager.current_zone, room_title]
+	room_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	room_banner.add_theme_font_size_override("font_size", 16)
-	room_banner.add_theme_color_override("font_color", Color("#d9c29c"))
+	room_banner.add_theme_color_override("font_color", Color("#eadbc0"))
+	room_banner.add_theme_color_override("font_outline_color", Color("#0f0b09"))
+	room_banner.add_theme_constant_override("outline_size", 4)
 	room_banner.scale = Vector2(0.5, 0.5)
-	room_banner.position = Vector2(145, 8)
+	room_banner.size = Vector2(480.0, 24.0)
+	room_banner.position = Vector2(120.0, 8.0)
 	if hud_layer:
 		hud_layer.add_child(room_banner)
-		if not hud_layer.get_node_or_null("ZoneMinimap"):
-			var minimap := Control.new()
-			minimap.name = "ZoneMinimap"
-			minimap.set_script(MINIMAP_SCRIPT)
-			hud_layer.add_child(minimap)
 	else:
 		add_child(room_banner)
 
@@ -1366,3 +1394,21 @@ func _setup_room_background() -> void:
 		spr.scale = Vector2(scale_factor, scale_factor)
 		spr.modulate = Color(0.62, 0.57, 0.52, 1.0)
 		parallax_layer.add_child(spr)
+		
+func _snap_camera_to_room() -> void:
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	
+	var cam: Camera2D = get_viewport().get_camera_2d()
+	if not cam:
+		var players: Array[Node] = get_tree().get_nodes_in_group("player")
+		if not players.is_empty():
+			cam = players[0].find_child("*", true, false) as Camera2D
+	
+	if is_instance_valid(cam):
+		cam.anchor_mode = Camera2D.ANCHOR_MODE_DRAG_CENTER
+		cam.offset = Vector2.ZERO
+		cam.make_current()
+		cam.force_update_scroll()
+		cam.reset_smoothing()

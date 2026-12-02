@@ -1,10 +1,11 @@
 extends StaticBody2D
 
-@export var required_item: String = "key_amoxicilina"
+@export var required_item: String = "amoxicilina"
 @export var barrier_size: Vector2 = Vector2(28.0, 96.0)
 
 var is_dissolving: bool = false
 var barrier_sprite: Sprite2D = null
+var fallback_rect: ColorRect = null
 var prompt_label: Label = null
 var interact_area: Area2D = null
 var pulse_time: float = 0.0
@@ -23,11 +24,13 @@ func _process(delta: float) -> void:
 	if is_dissolving or not barrier_sprite:
 		return
 	pulse_time += delta * 2.8
-	# Pulsação viscosa sutil estilo animação 1930
-	var base_scale: Vector2 = barrier_sprite.get_meta("base_scale", Vector2.ONE)
-	var wobble_x: float = 1.0 + sin(pulse_time) * 0.035
-	var wobble_y: float = 1.0 + cos(pulse_time * 0.8) * 0.02
-	barrier_sprite.scale = Vector2(base_scale.x * wobble_x, base_scale.y * wobble_y)
+	var base_scale: Vector2 = barrier_sprite.get_meta("base_scale", barrier_sprite.scale)
+	if absf(barrier_sprite.scale.y - base_scale.y) > 0.15:
+		base_scale.y = barrier_sprite.scale.y
+		barrier_sprite.set_meta("base_scale", base_scale)
+	
+	var wobble_x: float = 1.0 + sin(pulse_time) * 0.025
+	barrier_sprite.scale = Vector2(base_scale.x * wobble_x, base_scale.y)
 
 
 func _ensure_collision() -> void:
@@ -45,29 +48,32 @@ func _ensure_collision() -> void:
 
 
 func _setup_visual() -> void:
-	# Oculta placeholders antigos (ColorRect)
-	for child in get_children():
-		if child is ColorRect:
-			child.visible = false
-	
 	var tex: Texture2D = null
 	for path in [
 		"res://pulmon/assets/tiles/mucus_barrier.png",
 		"res://pulmon/assets/tiles/mucus_barrier.jpg",
+		"res://pulmon/assets/tiles/mucus_barrier.jpeg",
 		"res://assets/tiles/mucus_barrier.png",
 		"res://assets/tiles/mucus_barrier.jpg",
+		"res://assets/tiles/mucus_barrier.jpeg",
 		"res://assets/sprites/mucus_barrier.png",
-		"res://assets/sprites/mucus_barrier.jpg"
+		"res://assets/sprites/mucus_barrier.jpg",
+		"res://assets/sprites/mucus_barrier.jpeg"
 	]:
 		if ResourceLoader.exists(path):
 			tex = load(path)
 			break
 	
 	if tex:
+		# Só oculta placeholders antigos se a textura realmente foi encontrada
+		for child in get_children():
+			if child is ColorRect:
+				child.visible = false
+		
 		barrier_sprite = Sprite2D.new()
 		barrier_sprite.name = "MucusSprite"
 		barrier_sprite.texture = tex
-		barrier_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		barrier_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		
 		var sh := Shader.new()
 		sh.code = """
@@ -89,7 +95,6 @@ void fragment() {
 		}
 	}
 	
-	// Efeito de dissolução de cima para baixo ao aplicar Amoxicilina
 	float wipe = smoothstep(dissolve_amount - 0.15, dissolve_amount + 0.05, UV.y + sin(UV.x * 18.0) * 0.06);
 	COLOR = vec4(clean_rgb, c.a * alpha_mag * wipe);
 }
@@ -103,6 +108,20 @@ void fragment() {
 		barrier_sprite.scale = sc
 		barrier_sprite.set_meta("base_scale", sc)
 		add_child(barrier_sprite)
+	else:
+		# Fallback visível caso a textura ainda não esteja na pasta
+		for child in get_children():
+			if child is ColorRect:
+				fallback_rect = child
+				fallback_rect.visible = true
+				break
+		if not fallback_rect:
+			fallback_rect = ColorRect.new()
+			fallback_rect.name = "MucusFallback"
+			fallback_rect.size = barrier_size
+			fallback_rect.position = -barrier_size * 0.5
+			fallback_rect.color = Color("#6a7d3a")
+			add_child(fallback_rect)
 
 
 func _setup_interaction_zone() -> void:
@@ -132,12 +151,16 @@ func _setup_interaction_zone() -> void:
 
 
 func _has_required_item() -> bool:
-	if RunManager.get("collected_items") is Array and required_item in RunManager.collected_items:
-		return true
-	if RunManager.get("key_items") is Array and required_item in RunManager.key_items:
-		return true
-	if RunManager.has_method("has_item") and RunManager.has_item(required_item):
-		return true
+	var aliases := [required_item, "amoxicilina", "key_amoxicilina"]
+	for item_name in aliases:
+		if RunManager.get("collected_items") is Array and item_name in RunManager.collected_items:
+			return true
+		if RunManager.get("key_items") is Array and item_name in RunManager.key_items:
+			return true
+		if RunManager.has_method("has_item") and RunManager.has_item(item_name):
+			return true
+		if RunManager.has_method("has_key_item") and RunManager.has_key_item(item_name):
+			return true
 	return false
 
 
@@ -173,7 +196,6 @@ func dissolve_mucus() -> void:
 	if prompt_label:
 		prompt_label.visible = false
 	
-	# Desativa colisão imediatamente para liberar a passagem
 	for child in get_children():
 		if child is CollisionShape2D:
 			child.set_deferred("disabled", true)
