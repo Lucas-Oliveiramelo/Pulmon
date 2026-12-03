@@ -262,6 +262,20 @@ O desenvolvimento do **Pulmon** contou com engenharia de prompt iterativa aplica
 | **1. Modularização do Player** | Refatorar um script monolítico de personagem aplicando SRP sem quebrar referências do HUD e inimigos. | Criação do padrão *Facade* em `player.gd` com propriedades *proxy* e divisão em 5 componentes (`Stats`, `Movement`, `Combat`, `Healing`, `Visuals`). | 
 | **2. Meta-Progressão & Save** | Implementar economia de cápsulas persistente e tela de Consultório no Menu Inicial. | Persistência em `user://pulmon_save.json` no `RunManager` e modal navegável por teclado e controle em `title_screen.gd`. | 
 | **3. Game Feel & Áudio** | Adicionar impacto aos golpes, dano e cura, além de música contínua entre salas e banco de SFX retrô. | Criação dos Autoloads `GameFeel` e `AudioManager` com *pool* de 8 canais SFX, correção de tipagem estática no Godot 4 e geração do pacote de 10 efeitos sonoros `.wav` anos 1930. | 
+
+## 7. Progresso de Desenvolvimento e Roadmap
+
+**Progresso Atual do Projeto: `40%`**
+
+`[████████░░░░░░░░░░░░] 40%`
+
+> A **Versão Demo (Zona 1 — Brônquios)** estabelece a base jogável, arquitetura modular e o loop principal de *roguelite*. Os próximos marcos planejados para a versão completa incluem:
+
+- [x] **Base Jogável e Demo (Zona 1):** Movimentação, combate inicial, geração procedural, chefe da Zona 1, Farmácia/Consultório e persistência em JSON.
+- [ ] **Novas Mecânicas de Combate:** Introdução de *parry* (aparar golpes), ataques aéreos/mergulho, novas armas médicas desbloqueáveis e sinergias entre upgrades.
+- [ ] **Aumento na Variedade de Inimigos:** Novos arquétipos de patógenos com padrões distintos (voadores, suporte/cura, emboscadores e novos mini-chefes mutantes).
+- [ ] **Adição de Novos Biomas (Zonas):** Expansão da jornada anatômica para novas regiões do sistema respiratório (como Traqueia, Alvéolos e Pleura), com mecânicas ambientais e chefes próprios.
+- [ ] **Melhorias Gráficas e Polimento Visual:** Iluminação dinâmica 2D, partículas ambientais por bioma, animações adicionais de transição/impacto e refinamento de cenários no estilo *rubber hose*.
 | **4. Menu de Opções** | Centralizar controle de volume por *bus* (`Master`, `Music`, `SFX`) e modo Tela Cheia com persistência. | Persistência em `user://pulmon_settings.json` e integração do modal de Opções no `GameMenus` (acessível tanto pelo Menu Inicial quanto pela Pausa). | 
 | **5. Minimapa *Rubber Hose*** | Evoluir o minimapa de um grafo de salas para um mapa espacial em tempo real da sala atual, sem serrilhado e com o rosto do personagem. | Substituição de `SubViewport` com MSAA (incompatível com transparência no OpenGL Compatibility) por renderização vetorial via `draw_set_transform` em `zone_minimap.gd`, incluindo miniatura animada do rosto do médico. | 
 | **6. Polimento da Demo** | Preparar o projeto para apresentação em sala de aula (limpeza de debug, guia de controles, correção de câmera e build). | Remoção de tags técnicas de `SEED`, adição da aba de Controles na Pausa, *snap* explícito da `Camera2D` ao carregar salas e configuração de exportação portátil (`Embed PCK`). | 
