@@ -14,7 +14,7 @@ config/name="Pulmon (Demo)"
 run/main_scene="uid://ca5ob2a1sudpg"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.078431375, 0.06666667, 0.05882353, 1)
-boot_splash/image="uid://dwai32d5i4gtf"
+boot_splash/image="uid://cc7nsbmlmkcqg"
 config/icon="uid://cnohxysaca84f"
 
 [autoload]

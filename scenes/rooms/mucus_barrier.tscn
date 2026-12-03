@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cxj72osyobwau"]
 
-[ext_resource type="Script" uid="uid://dmbpbq7c6olhs" path="res://scripts/Procedura_room/mucus_barrier.gd" id="1_i5tta"]
+[ext_resource type="Script" uid="uid://dmbpbq7c6olhs" path="res://scripts/rooms/mucus_barrier.gd" id="1_i5tta"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ohtjd"]
 size = Vector2(16, 64)

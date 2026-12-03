@@ -16,11 +16,11 @@ var current_state: State = State.IDLE
 var facing_direction: int = 1
 var _last_heal_frame: int = -1
 
-const STATS_SCRIPT := preload("res://scripts/player_components/player_stats.gd")
-const MOVEMENT_SCRIPT := preload("res://scripts/player_components/player_movement.gd")
-const COMBAT_SCRIPT := preload("res://scripts/player_components/player_combat.gd")
-const HEALING_SCRIPT := preload("res://scripts/player_components/player_healing.gd")
-const VISUALS_SCRIPT := preload("res://scripts/player_components/player_visuals.gd")
+const STATS_SCRIPT := preload("res://scripts/Player_components/player_stats.gd")
+const MOVEMENT_SCRIPT := preload("res://scripts/Player_components/player_movement.gd")
+const COMBAT_SCRIPT := preload("res://scripts/Player_components/player_combat.gd")
+const HEALING_SCRIPT := preload("res://scripts/Player_components/player_healing.gd")
+const VISUALS_SCRIPT := preload("res://scripts/Player_components/player_visuals.gd")
 
 var stats: Node = null
 var movement: Node = null

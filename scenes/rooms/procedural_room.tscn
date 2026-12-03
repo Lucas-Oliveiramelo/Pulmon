@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cw57agjmgu58h"]
 
-[ext_resource type="Script" uid="uid://b4mhwmi4275jv" path="res://scripts/Procedura_room/procedural_room.gd" id="1_65qgq"]
+[ext_resource type="Script" uid="uid://b4mhwmi4275jv" path="res://scripts/rooms/procedural_room.gd" id="1_65qgq"]
 [ext_resource type="PackedScene" uid="uid://dhtmw3nrf0q2e" path="res://scenes/player/player.tscn" id="2_wkwdv"]
 [ext_resource type="PackedScene" uid="uid://bjw25fqfv7ro7" path="res://scenes/ui/hud.tscn" id="3_wjuuk"]
 
