@@ -2,34 +2,43 @@
 
 > **Roguelite de ação 2D em estilo *Rubber Hose* (anos 1930)** desenvolvido na **Godot Engine 4**. Assuma o papel de um médico de plantão em uma jornada anatômica pelos brônquios para erradicar infecções, coletar cápsulas e aprimorar seus equipamentos no Consultório.
 
----
+## 👥 Equipe de Desenvolvimento
+
+| Nome | Matrícula |
+| :--- | :--- |
+| **Lucas Fernando Melo de Oliveira** | `01932007` |
+| **José Vitor Carvalho Gomes da Silva** | `01930723` |
+| **João Victor Rodrigues dos Santos** | `01925261` |
 
 ## 1. Visão do Produto
 
 **Pulmon** combina o ritmo ágil de *roguelites* de plataforma e combate corpo a corpo com a direção de arte clássica das animações *rubber hose* da década de 1930 (paleta sépia, contornos de nanquim e efeitos sonoros caricatos).
 
 ### Pilares da Experiência
+
 * **Exploração Procedural (Zona 1 — Brônquios):** Cada *run* gera um novo grafo de salas (Entrada, Corredores de Combate, Arquivo Médico, Sala do Antibiótico, Barreira de Muco e Foco da Infecção/Chefe) com validação automática de progressão.
 * **Combate Tático e *Game Feel*:** Combo leve de 3 etapas, ataque forte, ataque especial, *dash* com *i-frames*, gerenciamento de fôlego (com debuffs de dispneia e sufocamento), *hitstop*, *screen shake* e números de dano flutuantes.
 * **Meta-Progressão Persistente (Consultório):** Cápsulas coletadas durante as *runs* são salvas localmente e podem ser investidas no Consultório para upgrades permanentes (como dano do Bisturi e atributos base).
 * **Acessibilidade e QoL:** Suporte completo a teclado e controle (gamepad), minimapa espacial em tempo real desenhado vetorialmente no estilo *rubber hose*, menu de opções persistente (volumes por *bus* e tela cheia) e guia de controles integrado à pausa.
 
----
-
 ## 2. Instruções para Execução Local (Passo a Passo)
 
 ### Opção A: Executar o Executável Portátil (Windows)
+
 Ideal para demonstração rápida sem instalar a engine:
+
 1. Baixe o arquivo `Pulmon_Demo.exe` na seção **Releases** do repositório (ou na pasta de build).
 2. Execute o arquivo diretamente — todos os assets estão embutidos (*Embed PCK*).
 
 ### Opção B: Executar via Código-Fonte (Godot Engine 4)
 
 #### Pré-requisitos
+
 * **Godot Engine 4.3+** (versão Standard / GDScript — testado na **Godot 4.7.2** com renderizador *OpenGL 3.3 Compatibility*).
 * **Git** instalado para clonar o repositório.
 
 #### Passo a Passo
+
 1. **Clone o repositório:**
    ```bash
    git clone https://github.com/SEU-USUARIO/pulmon.git
@@ -51,6 +60,7 @@ Ideal para demonstração rápida sem instalar a engine:
    * Pressione **`F5`** (ou clique no ícone **Play** no canto superior direito). O jogo iniciará na tela de título (`res://scenes/ui/title_screen.tscn`).
 
 #### Controles Padrão
+
 | Ação | Teclado | Controle (Gamepad) |
 | :--- | :--- | :--- |
 | **Mover** | `A` / `D` | Analógico Esquerdo / D-Pad |
@@ -61,8 +71,6 @@ Ideal para demonstração rápida sem instalar a engine:
 | **Tônico (Cura)** | `H` / `Q` | `LB` |
 | **Interagir / Entrar na Porta** | `E` / `W` | `↑` ou `A` |
 | **Pausar** | `ESC` | `Start` |
-
----
 
 ## 3. Arquitetura do Sistema
 
@@ -114,10 +122,9 @@ flowchart TB
 ```
 
 ### Persistência de Dados (`user://`)
+
 * **`user://pulmon_save.json`**: Gerenciado pelo `RunManager`. Armazena cápsulas acumuladas, níveis dos upgrades comprados no Consultório e estatísticas de *runs*.
 * **`user://pulmon_settings.json`**: Gerenciado pelo `AudioManager`. Armazena volumes individuais (`Master`, `Music`, `SFX`) e estado de tela cheia.
-
----
 
 ## 4. Diagrama de Responsabilidades (SRP — Single Responsibility Principle)
 
@@ -207,8 +214,6 @@ classDiagram
 | `game_menus.gd` | Controlar overlays de Pausa, Controles, Opções, Game Over e Vitória. |
 | `zone_minimap.gd` | Escanear a geometria da sala atual e renderizar o minimapa vetorial *rubber hose* em tempo real. |
 
----
-
 ## 5. Stack Utilizada
 
 * **Engine:** Godot Engine 4 (Renderizador OpenGL 3.3 Compatibility)
@@ -217,8 +222,6 @@ classDiagram
 * **Áudio:** `AudioServer` com *buses* dedicados (`Master`, `Music`, `SFX`), *object pooling* para efeitos sonoros e assets em `.wav` / `.ogg`
 * **UI & Renderização:** Nós `Control` / `CanvasLayer` com desenho vetorial procedural (`_draw`, `StyleBoxFlat` com *antialiasing*)
 * **Versionamento:** Git & GitHub (commits semânticos)
-
----
 
 ## 6. Log de Engenharia de Prompt
 
@@ -232,8 +235,6 @@ O desenvolvimento do **Pulmon** contou com engenharia de prompt iterativa aplica
 | **4. Menu de Opções** | Centralizar controle de volume por *bus* (`Master`, `Music`, `SFX`) e modo Tela Cheia com persistência. | Persistência em `user://pulmon_settings.json` e integração do modal de Opções no `GameMenus` (acessível tanto pelo Menu Inicial quanto pela Pausa). |
 | **5. Minimapa *Rubber Hose*** | Evoluir o minimapa de um grafo de salas para um mapa espacial em tempo real da sala atual, sem serrilhado e com o rosto do personagem. | Substituição de `SubViewport` com MSAA (incompatível com transparência no OpenGL Compatibility) por renderização vetorial via `draw_set_transform` em `zone_minimap.gd`, incluindo miniatura animada do rosto do médico. |
 | **6. Polimento da Demo** | Preparar o projeto para apresentação em sala de aula (limpeza de debug, guia de controles, correção de câmera e build). | Remoção de tags técnicas de `SEED`, adição da aba de Controles na Pausa, *snap* explícito da `Camera2D` ao carregar salas e configuração de exportação portátil (`Embed PCK`). |
-
----
 
 ## Licença
 
