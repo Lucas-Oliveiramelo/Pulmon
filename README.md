@@ -35,6 +35,8 @@ Ideal para demonstração rápida sem instalar a engine:
 
 2. Execute o arquivo diretamente — todos os assets estão embutidos (*Embed PCK*).
 
+3. Através do link de deploy https://joaovr28.github.io/Pulmon/
+
 ### Opção B: Executar via Código-Fonte (Godot Engine 4)
 
 #### Pré-requisitos
