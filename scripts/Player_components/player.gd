@@ -74,11 +74,10 @@ var is_exhausted: bool:
 			stats.is_exhausted = v
 
 
-## Inicializa camadas físicas, carrega todos os componentes e configura o estado inicial do jogador.
 func _ready() -> void:
 	add_to_group("player")
 	
-	# Jogador na Layer 1; colide fisicamente APENAS com o cenário (Layer 2)
+
 	collision_layer = 0
 	collision_mask = 0
 	set_collision_layer_value(1, true)
@@ -97,7 +96,6 @@ func _ready() -> void:
 	healing.setup(self)
 
 
-## Busca um componente já presente na árvore da cena ou cria uma instância automaticamente em tempo de execução.
 func _get_or_create_component(node_name: String, script_res: GDScript) -> Node:
 	var comp := get_node_or_null(node_name)
 	if not comp:
@@ -107,7 +105,7 @@ func _get_or_create_component(node_name: String, script_res: GDScript) -> Node:
 	return comp
 
 
-## Loop principal de física: atualiza timers/recursos e executa o comportamento do estado atual da máquina de estados.
+
 func _physics_process(delta: float) -> void:
 	stats.update_timers(delta)
 	stats.update_resources(delta)
@@ -166,7 +164,7 @@ func _physics_process(delta: float) -> void:
 # API PÚBLICA (FACHADA PARA INIMIGOS, PROJÉTEIS, SALAS E ITENS)
 # ==============================================================================
 
-## Aplica dano ao jogador respeitando invencibilidade, gerenciando knockback ou morte/reinício da run.
+
 func take_damage(amount: float, attacker_dir: int = 0) -> void:
 	if movement.is_invincible or movement.stomp_invuln_timer > 0.0 or movement.hurt_timer > 0.0 or current_state in [State.DEAD, State.HURT, State.KNOCKBACK]:
 		return
@@ -193,7 +191,6 @@ func take_damage(amount: float, attacker_dir: int = 0) -> void:
 		apply_knockback(attacker_dir)
 
 
-## Dispara número flutuante verde e som de cura sem duplicar no mesmo frame físico.
 func _trigger_heal_feedback(heal_amount: float) -> void:
 	var frame_now: int = Engine.get_physics_frames()
 	if heal_amount <= 0.0 or _last_heal_frame == frame_now:
@@ -203,37 +200,36 @@ func _trigger_heal_feedback(heal_amount: float) -> void:
 	AudioManager.play_sfx("heal")
 
 
-## Impulsiona o jogador para trás (knockback), interrompendo ataques em andamento.
+
 func apply_knockback(attacker_dir: int = 0, custom_duration: float = -1.0) -> void:
 	movement.apply_knockback(attacker_dir, custom_duration)
 
 
-## Retorna o fôlego máximo efetivo considerando penalidades ativas (como dispneia).
+
 func get_effective_max_breath() -> float:
 	return stats.get_effective_max_breath()
 
 
-## Tenta consumir uma quantidade de fôlego, ativando exaustão se zerar.
+
 func consume_breath(amount: float) -> bool:
 	return stats.consume_breath(amount)
 
 
-## Aplica o efeito negativo de dispneia (reduz temporariamente o fôlego máximo em 30%).
+
 func apply_dyspnea(duration: float = 10.0) -> void:
 	stats.apply_dyspnea(duration)
 
 
-## Aplica o efeito negativo de sufocamento (impede temporariamente a regeneração de fôlego).
+
 func apply_suffocation(duration: float = 5.0) -> void:
 	stats.apply_suffocation(duration)
 
 
-## Recalcula atributos máximos com base nos bônus acumulados no RunManager.
+
 func refresh_stats_from_run_manager(heal_bonus: bool = false) -> void:
 	stats.refresh_stats_from_run_manager(heal_bonus)
 
 
-## Consome uma carga do tônico para curar o jogador.
 func use_heal_consumable() -> bool:
 	var hp_before: float = hp
 	var used: bool = healing.use_heal_consumable()
@@ -242,6 +238,6 @@ func use_heal_consumable() -> bool:
 	return used
 
 
-## Restaura todas as cargas do tônico curativo (chamado ao derrotar bosses).
+
 func refill_healing_charges() -> void:
 	healing.refill_healing_charges()
